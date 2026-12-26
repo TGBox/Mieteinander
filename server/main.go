@@ -77,6 +77,8 @@ func main() {
 
 	app.OnServe().Bind(&hook.Handler[*core.ServeEvent]{
 		Func: func(e *core.ServeEvent) error {
+			// Without an admin, PocketBase would open its setup page in the browser on every start.
+			e.InstallerFunc = nil
 			if publicDir != "" && !e.Router.HasRoute(http.MethodGet, "/{path...}") {
 				e.Router.GET("/{path...}", apis.Static(os.DirFS(publicDir), true))
 			}

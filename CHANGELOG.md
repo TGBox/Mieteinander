@@ -1,8 +1,12 @@
 # Changelog
 
+## SemVer v0.11.1
+
+- 2026-12-26 (5cb4d33): fix: stop PocketBase from opening its setup page in the browser
+
 ## SemVer v0.11.0
 
-- 2026-12-26 (97da225): feat: let everyone choose their own color and the colors of the app
+- 2026-12-26 (403af11): feat: let everyone choose their own color and the colors of the app
 
 ## SemVer v0.10.0
 
