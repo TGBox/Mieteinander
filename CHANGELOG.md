@@ -1,8 +1,12 @@
 # Changelog
 
+## SemVer v0.5.0
+
+- 2026-12-26 (0a02e44): feat: read departures from the SWU API and let the household choose its stops
+
 ## SemVer v0.4.0
 
-- 2026-12-26 (6edd416): feat: add profile pictures, notification settings, infos, shared account, bus and weather views
+- 2026-12-26 (f04ec37): feat: add profile pictures, notification settings, infos, shared account, bus and weather views
 
 ## SemVer v0.3.0
 

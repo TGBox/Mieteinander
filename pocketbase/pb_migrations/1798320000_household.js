@@ -173,7 +173,12 @@ migrate(
         text("address", 200),
         { name: "lat", type: "number", min: -90, max: 90 },
         { name: "lon", type: "number", min: -180, max: 180 },
-        cents("bus_radius", { min: 0, max: 2000 }),
+        {
+          name: "bus_stops",
+          type: "text",
+          max: 60,
+          pattern: "^(\\d{4}(,\\d{4}){0,7})?$",
+        },
         text("wifi_name", 32),
         text("wifi_password", 63),
         {
@@ -188,7 +193,11 @@ migrate(
     );
     const home = new Record(household);
     home.set("id", "unserewohnung00");
-    home.set("bus_radius", 600);
+    // Set in .env, because nearby stops give away roughly where the flat is
+    home.set("bus_stops", $os.getenv("WG_BUS_STOPS"));
+    // Ulm, used for the weather
+    home.set("lat", 48.4);
+    home.set("lon", 9.99);
     home.set("wifi_security", "WPA");
     app.save(home);
 

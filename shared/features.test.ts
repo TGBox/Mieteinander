@@ -3,7 +3,7 @@ import { readWasteCalendar } from "./ics";
 import { formatEuro, parseEuro, shareOf } from "./money";
 import { addMonths, dueDays, nextDue, type Payment } from "./payments";
 import { dueReminders, type ReminderInput } from "./reminders";
-import { toBoard } from "./transit";
+import { toStop } from "./transit";
 import { outcome } from "./votes";
 import { hints, toForecast } from "./weather";
 import { wifiText } from "./wifi";
@@ -172,31 +172,33 @@ describe("wifi", () => {
 });
 
 describe("outside", () => {
-  it("groups departures by stop and sorts by distance", () => {
-    const at = (name: string, lat: number, departure: string, extra = {}) => ({
-      displayName: "7",
-      headsign: "Bahnhof",
-      place: { name, lat, lon: 13, departure, scheduledDeparture: departure },
-      ...extra,
-    });
-    const board = toBoard(
-      {
-        stopTimes: [
-          at("Fern", 52.01, "2026-01-01T10:00:00Z"),
-          at("Nah", 52.001, "2026-01-01T10:09:00Z", { realTime: true }),
-          at("Nah", 52.002, "2026-01-01T10:04:00Z", { cancelled: true }),
+  it("only calls a departure live once a vehicle is assigned", () => {
+    const planned = "2026-12-26T21:39:00+01:00";
+    const actual = "2026-12-26T21:42:00+01:00";
+    const departure = {
+      RouteName: "4",
+      DepartureDirectionText: "Wiblingen",
+      PlatformName: "A",
+      DepartureTimeScheduled: planned,
+    };
+    const stop = toStop({
+      StopPassage: {
+        StopNumber: 1058,
+        StopName: "Ostplatz",
+        DepartureData: [
+          { ...departure, VehicleNumber: 635, DepartureTimeActual: actual },
+          { ...departure, VehicleNumber: null, DepartureTimeActual: null },
         ],
       },
-      { lat: 52, lon: 13 },
+    });
+    expect(stop.name).toBe("Ostplatz");
+    expect(stop.departures.map((d) => [d.live, d.at])).toEqual([
+      [true, actual],
+      [false, planned],
+    ]);
+    expect(toStop({ StopPassage: { StopNumber: 9999 } }).departures).toEqual(
+      [],
     );
-    expect(board.map((s) => [s.name, s.meters])).toEqual([
-      ["Nah", 111],
-      ["Fern", 1112],
-    ]);
-    expect(board[0]!.departures.map((d) => [d.live, d.cancelled])).toEqual([
-      [false, true],
-      [true, false],
-    ]);
   });
 
   it("turns the forecast into hints", () => {

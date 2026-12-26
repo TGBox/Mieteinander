@@ -17,19 +17,9 @@ const ICONS: Record<Sky, string> = {
 
 export function Weather({ wg }: { wg: Wg }) {
   const today = localToday();
-  const home = wg.household[0];
   const feed = wg.feeds.find((f) => f.name === "weather");
   const days = (feed?.data ?? []).filter((d) => d.date >= today);
 
-  if (!home || (home.lat === 0 && home.lon === 0))
-    return (
-      <Card title="Wo wohnt ihr?">
-        <p>
-          Trage unter <a href="#infos">Infos</a> eure Adresse ein, dann steht
-          hier die Vorhersage.
-        </p>
-      </Card>
-    );
   if (days.length === 0)
     return (
       <p className="muted">

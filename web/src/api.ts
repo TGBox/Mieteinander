@@ -71,7 +71,8 @@ export type Household = RecordModel & {
   address: string;
   lat: number;
   lon: number;
-  bus_radius: number;
+  /** SWU stop numbers, separated by commas */
+  bus_stops: string;
   wifi_name: string;
   wifi_password: string;
   wifi_security: Security;

@@ -35,7 +35,10 @@ beforeAll(async () => {
       res.writeHead(req.url === "/gone" ? 410 : 201).end();
     });
   }).listen(PUSH_PORT, "127.0.0.1");
-  wg = await startServer(8124, { WG_PUSH_TEST_URL: PUSH_URL });
+  wg = await startServer(8124, {
+    WG_PUSH_TEST_URL: PUSH_URL,
+    WG_BUS_STOPS: "1240",
+  });
   alex = await wg.moveIn("Alex");
   kim = await wg.moveIn("Kim");
   robin = await wg.moveIn("Robin");
@@ -90,6 +93,17 @@ describe("rights", () => {
     expect(await status(alex.collection("server_keys").getList())).toBe(403);
     expect(await status(stranger.send("/api/wg/departures", {}))).toBe(401);
     expect(await status(stranger.send("/api/wg/push-key", {}))).toBe(401);
+  });
+});
+
+describe("bus stops", () => {
+  it("start with the configured ones and only accept stop numbers", async () => {
+    const household = alex.collection("household");
+    expect((await household.getOne(HOME)).bus_stops).toBe("1240");
+    const change = (bus_stops: string) => household.update(HOME, { bus_stops });
+    expect(await status(change("1240&x=1"))).toBe(400);
+    expect(await status(change("1240,1008"))).toBe(200);
+    expect(await status(change(""))).toBe(200);
   });
 });
 

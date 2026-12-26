@@ -2,87 +2,39 @@ import { type FormEvent, useState } from "react";
 import { renderSVG } from "uqr";
 import { type Security, wifiText } from "../../shared/wifi";
 import { type Household as Home, HOUSEHOLD, pb } from "./api";
+import { RecordForm } from "./forms";
 import { Card } from "./ui";
 import type { Run } from "./useWg";
-
-type Match = { label: string; lat: number; lon: number };
 
 const update = (values: Partial<Home>) =>
   pb.collection("household").update(HOUSEHOLD, values);
 
 export function Address({ home, run }: { home: Home; run: Run }) {
   const [editing, setEditing] = useState(false);
-  const [matches, setMatches] = useState<Match[] | null>(null);
-  const located = home.lat !== 0 || home.lon !== 0;
-
-  async function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = String(new FormData(event.currentTarget).get("address"));
-    await run(async () =>
-      setMatches(
-        await pb.send<Match[]>("/api/wg/locate", {
-          method: "POST",
-          body: { text },
-        }),
-      ),
-    );
-  }
-  async function choose({ label, lat, lon }: Match) {
-    if (await run(() => update({ address: label, lat, lon }))) {
-      setEditing(false);
-      setMatches(null);
-    }
-  }
-
   return (
     <Card title="Unsere Adresse">
-      {home.address && <p className="address">{home.address}</p>}
-      {!located && (
-        <p className="muted">
-          Mit der Adresse findet die App eure Haltestellen und das Wetter.
-        </p>
+      {home.address && !editing && (
+        <p className="address lines">{home.address}</p>
       )}
       {editing ? (
-        <>
-          <form className="inset" onSubmit={search}>
-            <label>
-              Straße, Hausnummer und Ort
-              <input
-                name="address"
-                required
-                minLength={3}
-                maxLength={200}
-                defaultValue={home.address}
-                autoComplete="street-address"
-              />
-            </label>
-            <p className="muted">
-              Zum Suchen geht die Adresse einmal an den Fahrplandienst
-              Transitous.
-            </p>
-            <div className="buttons">
-              <button className="primary">Suchen</button>
-              <button
-                type="button"
-                className="link"
-                onClick={() => setEditing(false)}
-              >
-                Abbrechen
-              </button>
-            </div>
-          </form>
-          {matches?.length === 0 && (
-            <p role="status">Nichts gefunden. Prüfe die Schreibweise.</p>
-          )}
-          {matches?.map((m) => (
-            <div className="row" key={`${m.lat},${m.lon}`}>
-              <span className="grow">{m.label}</span>
-              <button className="secondary" onClick={() => choose(m)}>
-                Das ist es
-              </button>
-            </div>
-          ))}
-        </>
+        <RecordForm
+          fields={[
+            {
+              name: "address",
+              label: "Adresse",
+              type: "area",
+              max: 200,
+              placeholder: "Straße, Hausnummer, Stockwerk, Ort",
+            },
+          ]}
+          initial={home}
+          onCancel={() => setEditing(false)}
+          onSave={async (values) => {
+            const saved = await run(() => update(values));
+            if (saved) setEditing(false);
+            return saved;
+          }}
+        />
       ) : (
         <button className="secondary" onClick={() => setEditing(true)}>
           {home.address ? "Adresse ändern" : "Adresse eintragen"}

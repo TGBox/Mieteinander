@@ -5,6 +5,7 @@ services:
     environment:
       TZ: Europe/Berlin
       WG_INVITE_CODE: ${WG_INVITE_CODE:?Bitte in der Datei .env setzen}
+      WG_BUS_STOPS: ${WG_BUS_STOPS:-}
       WG_CONTACT: ${WG_CONTACT:-}
     ports:
       # Reachable from this computer only. Phone access follows in stage 2.

@@ -815,20 +815,6 @@ nav a.desktop {
 .live {
   color: #0a6b3d;
 }
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 20px;
-}
-.foot select {
-  width: 130px;
-}
-.foot p {
-  flex: 1;
-  min-width: 220px;
-}
-
 @media (min-width: 860px) {
   .app {
     display: grid;

@@ -7,20 +7,10 @@ routerAdd(
   $apis.requireAuth("users"),
 );
 
-// POST keeps the address out of the request log
 routerAdd(
-  "POST",
-  "/api/wg/locate",
-  (e) => {
-    const text = String(e.requestInfo().body["text"] || "").trim();
-    if (text.length < 3 || text.length > 200)
-      throw new BadRequestError("Gib Straße, Hausnummer und Ort ein.");
-    try {
-      return e.json(200, require(`${__hooks}/lib/outside.js`).locate(text));
-    } catch (_) {
-      throw new ApiError(502, "Die Adresssuche antwortet gerade nicht.");
-    }
-  },
+  "GET",
+  "/api/wg/stops",
+  (e) => e.json(200, require(`${__hooks}/lib/outside.js`).stopNames(e.app)),
   $apis.requireAuth("users"),
 );
 

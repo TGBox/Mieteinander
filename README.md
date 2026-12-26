@@ -45,12 +45,12 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 
 ## Daten von außen
 
-| Dienst                                    | Wofür                 | Was er erfährt                       |
-| ----------------------------------------- | --------------------- | ------------------------------------ |
-| [Transitous](https://transitous.org/api/) | Abfahrten und Adresse | Adresse beim Suchen, danach Standort |
-| [Open-Meteo](https://open-meteo.com/)     | Wetter                | Standort auf etwa einen Kilometer    |
+| Dienst                                | Wofür            | Lizenz                           |
+| ------------------------------------- | ---------------- | -------------------------------- |
+| [SWU](https://api.swu.de/mobility/)   | Abfahrten in Ulm | CC0                              |
+| [Open-Meteo](https://open-meteo.com/) | Wetter           | CC BY 4.0, nur nicht kommerziell |
 
-Beide sind kostenlos und nur für nicht kommerzielle Nutzung. Transitous verlangt außerdem quelloffene Projekte und eine Kontaktmöglichkeit, dafür ist `WG_CONTACT` in der `.env` da.
+Die Haltestellen beim ersten Start kommen aus `WG_BUS_STOPS` in der `.env`. Danach ändert ihr sie in der App unter „Bus“.
 
 ## Entwickeln
 
