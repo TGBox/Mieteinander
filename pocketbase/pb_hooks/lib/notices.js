@@ -119,6 +119,42 @@ function remind(app) {
         link: "wohnung",
       })),
     ],
+    deadlines: all(app, "documents", "deadline >= {:today}", "", {
+      today,
+    }).map((d) => ({
+      id: d.id,
+      title: d.get("title"),
+      day: d.get("deadline"),
+      remind_days: d.getInt("remind_days"),
+    })),
+    loans: all(
+      app,
+      "loans",
+      'returned = false && back_on != "" && back_on <= {:today}',
+      "",
+      { today },
+    ).map((l) => ({
+      id: l.id,
+      title: l.get("title"),
+      user: l.get("borrower") || l.get("owner"),
+      back_on: l.get("back_on"),
+    })),
+    laundry: all(
+      app,
+      "bookings",
+      'what = "washer" && dry_hours > 0 && cleared = false',
+    )
+      .map((b) => ({
+        id: b.id,
+        user: b.get("user"),
+        days: Math.floor(
+          (now.getTime() / 1000 -
+            b.getDateTime("end").unix() -
+            b.getInt("dry_hours") * 3600) /
+            86400,
+        ),
+      }))
+      .filter((b) => b.days >= 0),
     chores: all(app, "chore_runs", "done = false && week = {:week}", "", {
       week: shared.mondayOf(today),
     }).map((r) => ({

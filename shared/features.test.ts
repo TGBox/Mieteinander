@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { birthdayIn, monthPage } from "./calendar";
+import { parseReading, usage } from "./meters";
 import { readWasteCalendar } from "./ics";
 import { formatEuro, parseEuro, shareOf } from "./money";
 import { addMonths, dueDays, nextDue, type Payment } from "./payments";
@@ -76,6 +77,9 @@ describe("reminders", () => {
     marks: [],
     tasks: [],
     events: [],
+    deadlines: [],
+    loans: [],
+    laundry: [],
     chores: [],
     ...changes,
   });
@@ -111,6 +115,25 @@ describe("reminders", () => {
     expect(keys({ events })).toEqual(["soon:e:2026-03-05"]);
   });
 
+  it("reminds of a deadline early and once more right before", () => {
+    const at = (day: string) =>
+      keys({
+        deadlines: [{ id: "d", title: "Vertrag", day, remind_days: 30 }],
+      });
+    expect(at("2026-04-04")).toEqual([]);
+    expect(at("2026-04-03")).toEqual(["deadline:d:2026-04-03:before"]);
+    expect(at("2026-03-05")).toEqual(["deadline:d:2026-03-05:last"]);
+    expect(at("2026-03-03")).toEqual([]);
+  });
+
+  it("reminds of laundry at any hour, but not forever", () => {
+    const after = (days: number) =>
+      keys({ hour: 10, laundry: [{ id: "l", user: "a", days }] });
+    expect(after(0)).toEqual(["laundry:l:0"]);
+    expect(after(3)).toEqual(["laundry:l:3"]);
+    expect(after(4)).toEqual([]);
+  });
+
   it("only reminds the person in charge", () => {
     const tasks = [
       { id: "1", title: "Glas", assignee: "a", due_on: "2026-03-05" },
@@ -135,6 +158,33 @@ describe("calendar", () => {
   it("finds birthdays, also on 29 February", () => {
     expect(birthdayIn("2000-02-29", "2027-05-01")).toBe("2027-02-28");
     expect(birthdayIn("2000-02-29", "2028-05-01")).toBe("2028-02-29");
+  });
+});
+
+describe("meters", () => {
+  it("reads German numbers", () => {
+    expect(["1234", "1234,5", "1.234,5", "1234.5"].map(parseReading)).toEqual([
+      1234, 1234.5, 1234.5, 1234.5,
+    ]);
+    expect(["", "abc", "-3", "1,2,3"].map(parseReading)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+  it("shows the consumption and skips a replaced meter", () => {
+    expect(
+      usage([
+        { day: "2026-02-10", value: 5 },
+        { day: "2026-01-01", value: 100 },
+        { day: "2026-01-11", value: 150 },
+        { day: "2026-02-20", value: 25 },
+      ]),
+    ).toEqual([
+      { from: "2026-02-10", until: "2026-02-20", used: 20, perDay: 2 },
+      { from: "2026-01-01", until: "2026-01-11", used: 50, perDay: 5 },
+    ]);
   });
 });
 

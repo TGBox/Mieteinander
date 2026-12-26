@@ -1,8 +1,12 @@
 # Changelog
 
+## SemVer v0.8.0
+
+- 2026-12-26 (f7df05b): feat: add documents, meters, bookings, meal plan, loans and moving checklists
+
 ## SemVer v0.7.0
 
-- 2026-12-26 (8051ca4): feat: prepare HTTPS access for phones and keep backups outside the volume
+- 2026-12-26 (8ba9681): feat: prepare HTTPS access for phones and keep backups outside the volume
 
 ## SemVer v0.6.0
 

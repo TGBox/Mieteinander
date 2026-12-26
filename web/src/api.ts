@@ -1,4 +1,5 @@
 import PocketBase, { ClientResponseError, type RecordModel } from "pocketbase";
+import type { Reading } from "../../shared/meters";
 import type { Day } from "../../shared/dates";
 import type { RentItem } from "../../shared/money";
 import type { Kind, WasteKind } from "../../shared/notices";
@@ -153,6 +154,57 @@ export type LandlordNews = RecordModel & {
   created: string;
 };
 
+export type HouseDocument = RecordModel & {
+  title: string;
+  note: string;
+  deadline: Day | "";
+  remind_days: number;
+  files: string[];
+};
+export type Meter = RecordModel & {
+  title: string;
+  /** Printed on the meter */
+  number: string;
+  place: string;
+  unit: string;
+};
+export type MeterReading = RecordModel & Reading & { meter: string };
+export type Booking = RecordModel & {
+  what: "washer" | "bath";
+  user: string;
+  start: string;
+  end: string;
+  dry_hours: number;
+  cleared: boolean;
+};
+export type Meal = RecordModel & {
+  day: Day;
+  title: string;
+  note: string;
+  cook: string;
+  eaters: string[];
+};
+export type Loan = RecordModel & {
+  title: string;
+  owner: string;
+  borrower: string;
+  outside: string;
+  back_on: Day | "";
+  returned: boolean;
+};
+export type Move = RecordModel & {
+  name: string;
+  kind: "in" | "out";
+  day: Day;
+  note: string;
+};
+export type MoveItem = RecordModel & {
+  move: string;
+  title: string;
+  done: boolean;
+  done_by: string;
+};
+
 /** The only record in "household", created by the migration */
 export const HOUSEHOLD = "unserewohnung00";
 
@@ -173,6 +225,8 @@ export function messageOf(error: unknown): string {
   const fields = Object.keys(error.response.data ?? {});
   if (fields.includes("avatar") || fields.includes("photos"))
     return "Das Bild ist zu groß oder hat ein unbekanntes Format.";
+  if (fields.includes("files"))
+    return "Erlaubt sind PDF-Dateien und Fotos bis 10 MB.";
   if (fields.includes("email"))
     return "Diese E-Mail ist ungültig oder schon vergeben.";
   if (fields.includes("password"))

@@ -1,6 +1,6 @@
 # Mieteinander
 
-WG-App mit Konten, Putzplan, Aufgaben, Erinnerungen, WG-Kasse, wichtigen Infos, Bus und Wetter. React und TypeScript, dazu PocketBase als Server und Datenbank.
+WG-App mit Konten, Putzplan, Aufgaben, Erinnerungen, Einkaufsliste, WG-Kasse, Kalender, Kochplan, Reservierungen, Dokumenten, Zählerständen, Bus und Wetter. React und TypeScript, dazu PocketBase als Server und Datenbank.
 
 ## Starten
 
@@ -21,16 +21,35 @@ docker compose exec app pocketbase superuser upsert deine@mail.de EIN-LANGES-PAS
 
 Dort lassen sich Passwörter zurücksetzen und Sicherungen von Hand anlegen.
 
-### Auf einem Server
+### Umzug auf einen Linux-Server
 
-Voraussetzung sind Docker mit Compose und Git. Unter Linux den Sicherungsordner vor dem ersten Start anlegen, weil die App ohne Administratorrechte hineinschreibt:
+1. Auf dem Server [Docker Engine mit Compose](https://docs.docker.com/engine/install/) installieren.
+2. Auf dem bisherigen Rechner im Projektordner die App anhalten und die Daten einpacken:
 
-```
-git clone https://github.com/TGBox/Mieteinander.git && cd Mieteinander
-mkdir -p backups && sudo chown 1000 backups
-```
+   ```
+   docker compose stop
+   docker compose run --rm app sh -c "cd /data && tar -czf backups/umzug.tar.gz --exclude=./backups ."
+   ```
 
-Dann `.env` anlegen und starten wie oben. Bestehende Daten kommen als Sicherung mit, siehe unten.
+   Danach liegt `umzug.tar.gz` im Sicherungsordner.
+
+3. Auf dem Server die App holen. Der Sicherungsordner gehört der Benutzer-ID 1000, weil die App ohne Administratorrechte läuft:
+
+   ```
+   git clone https://github.com/TGBox/Mieteinander.git && cd Mieteinander
+   mkdir -p backups && sudo chown 1000 backups
+   ```
+
+4. `.env` vom bisherigen Rechner und `umzug.tar.gz` in `backups/` kopieren, zum Beispiel mit `scp`. In der `.env` auf dem Server `WG_BACKUP_DIR` leeren oder anpassen.
+5. Daten auspacken und starten:
+
+   ```
+   docker compose build
+   docker compose run --rm app sh -c "cd /data && tar -xzf backups/umzug.tar.gz"
+   docker compose up -d
+   ```
+
+6. Wenn auf dem Server alles da ist, bleibt die App auf dem bisherigen Rechner aus. Sonst laufen zwei getrennte Stände.
 
 ### Handyzugriff mit HTTPS
 
@@ -76,6 +95,12 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 - Wer das WG-Konto verwaltet, trägt den Kontostand ein und beantwortet Geldanfragen. Die App überweist nichts.
 - Wer auf der Einkaufsliste Dinge abhakt und den Betrag einträgt, legt damit einen Kauf an. Vorräte bleiben danach stehen und lassen sich wieder als leer markieren.
 - Ein Einkaufsvorschlag ist angenommen, sobald mehr als die Hälfte der Anwesenden dafür ist.
+
+## Waschen, Zähler, Dokumente
+
+- Waschmaschine und Bad kann immer nur eine Person zur selben Zeit reservieren. Nach dem Waschen erinnert die App ans Abhängen, bis zu viermal im Abstand von einem Tag.
+- Ab dem zweiten Zählerstand zeigt die App den Verbrauch. Ist ein Stand niedriger als der vorige, gilt der Zähler als getauscht.
+- Dokumente öffnen nur angemeldete Personen. Auf dem Server liegen sie unverschlüsselt.
 
 ## Daten von außen
 

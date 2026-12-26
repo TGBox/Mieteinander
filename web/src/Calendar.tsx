@@ -87,6 +87,22 @@ function entriesOf(wg: Wg, me: User, run: Run, page: Day[]): Entry[] {
         info: "vom Vermieter",
         color: "duty" as const,
       })),
+    ...wg.documents
+      .filter((d) => d.deadline)
+      .map((d) => ({
+        key: d.id,
+        ...one(d.deadline),
+        title: d.title,
+        info: "Frist",
+        color: "duty" as const,
+      })),
+    ...wg.moves.map((m) => ({
+      key: m.id,
+      ...one(m.day),
+      title: `${m.name} zieht ${m.kind === "in" ? "ein" : "aus"}`,
+      info: "",
+      color: "event" as const,
+    })),
     ...wg.users
       .filter((u) => u.birthday)
       // A page can show days of two years

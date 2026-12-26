@@ -76,6 +76,22 @@ export const KINDS = [
     group: "Wohnung",
     label: "Neue Meldung vom Vermieter",
   },
+  {
+    kind: "deadline",
+    group: "Wohnung",
+    label: "Frist bei einem Dokument",
+  },
+  {
+    kind: "laundry",
+    group: "Wäsche",
+    label: "Deine Wäsche hängt noch auf der Leine",
+  },
+  { kind: "meal_new", group: "Kochplan", label: "Jemand kocht" },
+  {
+    kind: "loan_due",
+    group: "Verleih",
+    label: "Etwas Geliehenes soll zurück",
+  },
 ] as const;
 
 export type Kind = (typeof KINDS)[number]["kind"];

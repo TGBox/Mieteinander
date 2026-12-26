@@ -3,10 +3,14 @@ import { localToday } from "../../shared/dates";
 import { pb } from "./api";
 import { Account } from "./Account";
 import { Auth } from "./Auth";
+import { Bookings } from "./Booking";
 import { Bus } from "./Bus";
 import { Calendar } from "./Calendar";
+import { Documents } from "./Documents";
 import { Flat } from "./Flat";
 import { Infos } from "./Infos";
+import { Loans } from "./Loans";
+import { Meals } from "./Meals";
 import { Money } from "./Money";
 import { Notices } from "./Notices";
 import { People } from "./People";
@@ -50,6 +54,30 @@ const TABS = [
     id: "wohnung",
     label: "Schäden & Vermieter",
     icon: "M14 6a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-2.5 2.5-3-3z",
+    more: true,
+  },
+  {
+    id: "reservieren",
+    label: "Waschen & Bad",
+    icon: "M5 3h14v18H5zM5 8h14M12 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M8 5.5h.5",
+    more: true,
+  },
+  {
+    id: "kochen",
+    label: "Kochplan",
+    icon: "M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2 12h3M19 12h3M9 3v4M12 3v4M15 3v4",
+    more: true,
+  },
+  {
+    id: "dokumente",
+    label: "Dokumente & Zähler",
+    icon: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
+    more: true,
+  },
+  {
+    id: "verleih",
+    label: "Verleih",
+    icon: "M4 8h13l-3-3M20 16H7l3 3",
     more: true,
   },
   {
@@ -185,6 +213,12 @@ function Home({ userId }: { userId: string }) {
           <Calendar wg={wg} me={me} run={run} />
         )}
         {wg && tab === "wohnung" && <Flat wg={wg} run={run} />}
+        {wg && me && tab === "reservieren" && (
+          <Bookings wg={wg} me={me} run={run} />
+        )}
+        {wg && me && tab === "kochen" && <Meals wg={wg} me={me} run={run} />}
+        {wg && tab === "dokumente" && <Documents wg={wg} run={run} />}
+        {wg && tab === "verleih" && <Loans wg={wg} run={run} />}
         {wg && tab === "bus" && <Bus wg={wg} run={run} />}
         {wg && tab === "wetter" && <Weather wg={wg} />}
         {wg && me && tab === "konto" && <Account wg={wg} me={me} run={run} />}

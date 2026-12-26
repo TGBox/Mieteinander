@@ -49,6 +49,14 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
               ? "morgen"
               : "übermorgen",
       });
+  for (const m of wg.meals)
+    if (m.day === today)
+      items.push({
+        key: m.id,
+        tab: "kochen",
+        title: `Heute gibt es ${m.title}`,
+        info: m.eaters.includes(me.id) ? "Du isst mit" : "Isst du mit?",
+      });
   for (const p of wg.payments) {
     const due = concerns(p, me.id) && nextDue(p, me.id, wg.marks, today);
     if (due && due <= addDays(today, Math.max(p.remind_days, 1)))

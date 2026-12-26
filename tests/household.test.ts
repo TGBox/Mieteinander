@@ -90,6 +90,14 @@ describe("rights", () => {
       "events",
       "damages",
       "landlord_news",
+      "documents",
+      "meters",
+      "readings",
+      "bookings",
+      "meals",
+      "loans",
+      "moves",
+      "move_items",
     ])
       expect((await stranger.collection(name).getList()).totalItems, name).toBe(
         0,
@@ -400,6 +408,112 @@ describe("everyday life", () => {
     await kim.collection("notice_settings").update(settings!.id, { off });
     await alex.collection("supplies").create({ title: "Salz", needed: true });
     expect(await notices(kim, "supply_empty")).toHaveLength(2);
+  });
+});
+
+describe("living together", () => {
+  const at = (hours: number) =>
+    new Date(Date.now() + hours * 3_600_000).toISOString();
+  const book = (pb: PocketBase, start: number, end: number, more = {}) =>
+    pb.collection("bookings").create({
+      what: "washer",
+      user: id(pb),
+      start: at(start),
+      end: at(end),
+      ...more,
+    });
+
+  beforeAll(async () => {
+    // Paused by an earlier test
+    const settings = robin.collection("notice_settings");
+    const [own] = await settings.getFullList({
+      filter: robin.filter("user = {:user}", { user: id(robin) }),
+    });
+    await settings.update(own!.id, { paused: false });
+  });
+
+  it("never gives the washing machine to two people", async () => {
+    const mine = await book(alex, 1, 3);
+    expect(await status(book(kim, 2, 4))).toBe(400);
+    expect(await status(book(kim, 3, 4))).toBe(200);
+    expect(await status(book(kim, 2, 4, { what: "bath" }))).toBe(200);
+    expect(await status(book(kim, 9, 8))).toBe(400);
+    expect(await status(book(kim, 20, 21, { user: id(alex) }))).toBe(400);
+    expect(await status(kim.collection("bookings").delete(mine.id))).toBe(404);
+  });
+
+  it("reminds only the owner of the laundry until it is gone", async () => {
+    const wash = await book(robin, -30, -28, { dry_hours: 24, cleared: true });
+    expect(wash.cleared).toBe(false);
+    await cron("erinnerungen");
+    expect(await notices(robin, "laundry")).toHaveLength(1);
+    expect(await notices(alex, "laundry")).toHaveLength(0);
+    await robin.collection("bookings").update(wash.id, { cleared: true });
+    await cron("erinnerungen");
+    expect(await notices(robin, "laundry")).toHaveLength(1);
+  });
+
+  it("opens documents only with a token", async () => {
+    const pdf = new File(["%PDF-1.4\n%%EOF"], "vertrag.pdf");
+    const documents = alex.collection("documents");
+    const lease = await documents.create({
+      title: "Mietvertrag",
+      deadline: addDays(today, 5),
+      remind_days: 30,
+      files: [pdf],
+    });
+    const file = lease.files[0] as string;
+    expect((await fetch(alex.files.getURL(lease, file))).status).toBe(404);
+    const token = await kim.files.getToken();
+    expect((await fetch(kim.files.getURL(lease, file, { token }))).status).toBe(
+      200,
+    );
+    await kim.collection("loans").create({
+      title: "Bohrer",
+      owner: id(kim),
+      borrower: id(robin),
+      back_on: today,
+    });
+    await cron("erinnerungen");
+    expect(await notices(alex, "deadline")).toHaveLength(1);
+    expect(await notices(robin, "loan_due")).toHaveLength(1);
+    expect(await notices(kim, "loan_due")).toHaveLength(0);
+  });
+
+  it("keeps one reading per meter and day", async () => {
+    const meter = await alex
+      .collection("meters")
+      .create({ title: "Strom", number: "1EMH0012", unit: "kWh" });
+    const read = (value: number) =>
+      kim.collection("readings").create({ meter: meter.id, value, day: today });
+    expect((await read(1234.5)).value).toBe(1234.5);
+    expect(await status(read(1300))).toBe(400);
+  });
+
+  it("lets people join a meal", async () => {
+    const meal = await alex
+      .collection("meals")
+      .create({ title: "Lasagne", day: today, cook: id(alex) });
+    expect(await notices(kim, "meal_new")).toHaveLength(1);
+    await kim.collection("meals").update(meal.id, { "eaters+": id(kim) });
+    const now = await robin
+      .collection("meals")
+      .update(meal.id, { "eaters+": id(robin) });
+    expect(now.eaters).toEqual([id(kim), id(robin)]);
+  });
+
+  it("starts a move with a checklist and notes who ticked it", async () => {
+    const move = await alex
+      .collection("moves")
+      .create({ name: "Noah", kind: "in", day: today });
+    const items = await kim.collection("move_items").getFullList();
+    expect(items.length).toBeGreaterThan(5);
+    const ticked = await kim
+      .collection("move_items")
+      .update(items[0]!.id, { done: true, done_by: id(alex) });
+    expect(ticked.done_by).toBe(id(kim));
+    await alex.collection("moves").delete(move.id);
+    expect(await kim.collection("move_items").getFullList()).toEqual([]);
   });
 });
 

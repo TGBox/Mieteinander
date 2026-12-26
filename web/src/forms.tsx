@@ -1,5 +1,6 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import type { RecordModel } from "pocketbase";
+import { parseReading } from "../../shared/meters";
 import { formatEuro, parseEuro } from "../../shared/money";
 import { pb, type User } from "./api";
 import { Card, DeleteButton } from "./ui";
@@ -10,12 +11,22 @@ export type Field = {
   name: string;
   label: string;
   type?:
-    "text" | "tel" | "date" | "area" | "euro" | "check" | "people" | "pick";
+    | "text"
+    | "tel"
+    | "date"
+    | "area"
+    | "euro"
+    | "number"
+    | "check"
+    | "people"
+    | "user"
+    | "pick"
+    | "choice";
   required?: boolean;
   max?: number;
   placeholder?: string;
-  /** For "pick": value and label. Values are saved as numbers. */
-  options?: [number, string][];
+  /** Value and label. "pick" saves numbers, "choice" saves text. */
+  options?: [number | string, string][];
 };
 
 const euroInput = (cents: unknown) =>
@@ -63,7 +74,7 @@ function Input({
       {label}
       {type === "area" ? (
         <textarea {...common} rows={3} defaultValue={String(value ?? "")} />
-      ) : type === "pick" ? (
+      ) : type === "pick" || type === "choice" ? (
         <select name={name} defaultValue={String(value ?? "")}>
           {field.options!.map(([v, text]) => (
             <option key={v} value={v}>
@@ -71,6 +82,21 @@ function Input({
             </option>
           ))}
         </select>
+      ) : type === "user" ? (
+        <select
+          name={name}
+          required={required}
+          defaultValue={String(value ?? "")}
+        >
+          <option value="">Niemand aus der WG</option>
+          {users.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name}
+            </option>
+          ))}
+        </select>
+      ) : type === "number" ? (
+        <input {...common} inputMode="decimal" />
       ) : type === "euro" ? (
         <input
           {...common}
@@ -101,6 +127,11 @@ function read(form: FormData, fields: Field[], users: User[]): Values | string {
       if (cents === null || (required && cents <= 0) || cents < 0)
         return `${label}: Bitte einen Betrag wie 12,50 eingeben.`;
       values[name] = cents;
+    } else if (type === "number") {
+      const number = parseReading(text);
+      if (number === null)
+        return `${label}: Bitte eine Zahl wie 1234,5 eingeben.`;
+      values[name] = number;
     } else values[name] = text;
   }
   return values;

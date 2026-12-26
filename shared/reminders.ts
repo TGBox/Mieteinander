@@ -29,6 +29,12 @@ export type ReminderInput = {
   tasks: { id: string; title: string; assignee: string; due_on: Day | "" }[];
   /** Everything that starts tomorrow */
   events: { id: string; title: string; time: string; link: string }[];
+  /** Documents with a deadline that has not passed */
+  deadlines: { id: string; title: string; day: Day; remind_days: number }[];
+  /** Things that should be back by now. The borrower is reminded, or the owner if it left the household. */
+  loans: { id: string; title: string; user: string; back_on: Day }[];
+  /** Laundry that should be dry, with full days since then */
+  laundry: { id: string; user: string; days: number }[];
   /** Open chores of the current week */
   chores: { id: string; title: string; assignee: string }[];
 };
@@ -36,6 +42,7 @@ export type ReminderInput = {
 /** Until this hour a collection of the same day is still worth a reminder. */
 const COLLECTION_HOUR = 9;
 const LATE_AFTER_DAYS = 3;
+const LAUNDRY_DAYS = 3;
 
 const german = (day: Day) => {
   const [, m, d] = day.split("-");
@@ -68,7 +75,42 @@ export function dueReminders(input: ReminderInput): Notice[] {
         link: "infos",
       });
     }
+    for (const { id, user, days } of input.laundry)
+      if (user === person.id && days <= LAUNDRY_DAYS)
+        add({
+          kind: "laundry",
+          key: `laundry:${id}:${days}`,
+          title: "Wäsche abhängen",
+          body: "Deine Wäsche müsste trocken sein. Mach die Leine für die anderen frei.",
+          link: "reservieren",
+        });
     if (!evening) continue;
+
+    for (const { id, title, day, remind_days } of input.deadlines) {
+      if (day < today || today < addDays(day, -remind_days)) continue;
+      // A second time right before it is too late
+      const last = day <= tomorrow;
+      add({
+        kind: "deadline",
+        key: `deadline:${id}:${day}:${last ? "last" : "before"}`,
+        title: `Frist: ${title}`,
+        body:
+          day === today
+            ? "Die Frist endet heute."
+            : `Die Frist endet am ${german(day)}`,
+        link: "dokumente",
+      });
+    }
+
+    for (const { id, title, user, back_on } of input.loans)
+      if (user === person.id)
+        add({
+          kind: "loan_due",
+          key: `loan:${id}:${back_on}`,
+          title: `${title} soll zurück`,
+          body: `Vereinbart war der ${german(back_on)}`,
+          link: "verleih",
+        });
 
     for (const payment of input.payments) {
       if (!concerns(payment, person.id)) continue;

@@ -815,6 +815,15 @@ nav a.desktop {
 .live {
   color: #0a6b3d;
 }
+.row > .link {
+  flex: none;
+}
+.row > .link.file-name {
+  flex: 1;
+  padding-left: 0;
+  text-align: left;
+}
+
 /* --- Calendar and damages ----------------------------------------------------- */
 h3 {
   margin: 0;
@@ -924,6 +933,7 @@ h3 {
     grid-template-columns: 236px minmax(0, 1fr);
   }
   nav {
+    overflow-y: auto;
     position: sticky;
     inset: 0 auto auto;
     height: 100dvh;
