@@ -15,6 +15,36 @@ const ICONS: Record<Sky, string> = {
   storm: `${CLOUD}M13 13l-3 4h4l-3 5`,
 };
 
+/** Today and tomorrow for the start page */
+export function WeatherCard({ wg }: { wg: Wg }) {
+  const today = localToday();
+  const days = (wg.feeds.find((f) => f.name === "weather")?.data ?? [])
+    .filter((d) => d.date >= today)
+    .slice(0, 2);
+  if (days.length === 0) return null;
+  return (
+    <Card title="Wetter">
+      {days.map((d) => (
+        <div className="row weather" key={d.date}>
+          <svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24">
+            <path d={ICONS[sky(d.code).icon]} />
+          </svg>
+          <div className="grow">
+            <b>
+              {d.date === today ? "Heute" : "Morgen"}: {sky(d.code).label}
+            </b>
+            <small>{hints(d)[0] ?? `Regen ${d.chance} %`}</small>
+          </div>
+          <strong>
+            {d.max}° <small>{d.min}°</small>
+          </strong>
+        </div>
+      ))}
+      <a href="#wetter">Ganze Vorhersage</a>
+    </Card>
+  );
+}
+
 export function Weather({ wg }: { wg: Wg }) {
   const today = localToday();
   const feed = wg.feeds.find((f) => f.name === "weather");

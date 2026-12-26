@@ -4,10 +4,12 @@ import { pb } from "./api";
 import { Account } from "./Account";
 import { Auth } from "./Auth";
 import { Bookings } from "./Booking";
+import { Board } from "./Board";
 import { Bus } from "./Bus";
 import { Calendar } from "./Calendar";
 import { Documents } from "./Documents";
 import { Flat } from "./Flat";
+import { Guest } from "./Guest";
 import { Infos } from "./Infos";
 import { Loans } from "./Loans";
 import { Meals } from "./Meals";
@@ -15,7 +17,9 @@ import { Money } from "./Money";
 import { Notices } from "./Notices";
 import { People } from "./People";
 import { Plan } from "./Plan";
+import { Search } from "./Search";
 import { Shopping } from "./Shopping";
+import { Stats } from "./Stats";
 import { Today } from "./Today";
 import { Avatar, longDay } from "./ui";
 import { useWg } from "./useWg";
@@ -48,6 +52,12 @@ const TABS = [
     id: "kalender",
     label: "Kalender",
     icon: "M4 6h16v14H4zM4 11h16M8 3v4M16 3v4",
+    more: true,
+  },
+  {
+    id: "pinnwand",
+    label: "Pinnwand & Umfragen",
+    icon: "M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6M9 13h3",
     more: true,
   },
   {
@@ -98,6 +108,13 @@ const TABS = [
     icon: "M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2 20c0-4 3-6 6-6s6 2 6 6M16 11a3 3 0 1 0 0-6M17 14c3 0 5 2 5 6",
     more: true,
   },
+  {
+    id: "statistik",
+    label: "Statistik",
+    icon: "M4 20h16M7 20v-7M12 20V5M17 20v-10",
+    more: true,
+  },
+  { id: "suche", label: "Suche", icon: "", hidden: true },
   { id: "konto", label: "Dein Konto", icon: "", hidden: true },
   { id: "mitteilungen", label: "Mitteilungen", icon: "", hidden: true },
   // Only on phones, where not everything fits into the bar
@@ -112,6 +129,8 @@ type Tab = (typeof TABS)[number]["id"];
 
 const tabFromUrl = (): Tab =>
   TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? "heute";
+
+const guestToken = () => /^#gast=(\w+)$/.exec(window.location.hash)?.[1] ?? "";
 
 const Icon = ({ path }: { path: string }) => (
   <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
@@ -182,6 +201,9 @@ function Home({ userId }: { userId: string }) {
             <h1>{title}</h1>
           </div>
           <div className="account">
+            <a className="bell" href="#suche" aria-label="Suche">
+              <Icon path="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5L20 20" />
+            </a>
             <a
               className="bell"
               href="#mitteilungen"
@@ -219,6 +241,9 @@ function Home({ userId }: { userId: string }) {
         {wg && me && tab === "kochen" && <Meals wg={wg} me={me} run={run} />}
         {wg && tab === "dokumente" && <Documents wg={wg} run={run} />}
         {wg && tab === "verleih" && <Loans wg={wg} run={run} />}
+        {wg && me && tab === "pinnwand" && <Board wg={wg} me={me} run={run} />}
+        {wg && tab === "statistik" && <Stats wg={wg} />}
+        {wg && tab === "suche" && <Search wg={wg} areas={TABS} />}
         {wg && tab === "bus" && <Bus wg={wg} run={run} />}
         {wg && tab === "wetter" && <Weather wg={wg} />}
         {wg && me && tab === "konto" && <Account wg={wg} me={me} run={run} />}
@@ -251,5 +276,13 @@ export function App() {
     return stop;
   }, []);
 
+  const [guest, setGuest] = useState(guestToken);
+  useEffect(() => {
+    const update = () => setGuest(guestToken());
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+
+  if (guest) return <Guest key={guest} token={guest} />;
   return userId ? <Home key={userId} userId={userId} /> : <Auth />;
 }

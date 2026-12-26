@@ -1,8 +1,12 @@
 # Changelog
 
+## SemVer v0.10.0
+
+- 2026-12-26 (3b74b84): feat: add statistics, search, own start page and the pages for the new features
+
 ## SemVer v0.9.0
 
-- 2026-12-26 (3f4f7b5): feat: add polls, pinboard, routines, regular costs, calendar feed and guest links on the server
+- 2026-12-26 (c3be8dd): feat: add polls, pinboard, routines, regular costs, calendar feed and guest links on the server
 
 ## SemVer v0.8.0
 

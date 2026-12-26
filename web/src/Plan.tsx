@@ -2,10 +2,88 @@ import { type FormEvent, useState } from "react";
 import { addDays, localToday, mondayOf } from "../../shared/dates";
 import { isAvailable } from "../../shared/planner";
 import { pb, type User } from "./api";
+import { type Field, RecordCard } from "./forms";
 import { TaskRow } from "./TaskRow";
-import { Card, Check, weekRange } from "./ui";
+import { Card, Check, fullDay, shortDay, weekRange } from "./ui";
 import type { Run, Wg } from "./useWg";
 import { Wheel } from "./Wheel";
+
+const DAYS: [number, string][] = [
+  [7, "Jede Woche"],
+  [14, "Alle 2 Wochen"],
+  [30, "Jeden Monat"],
+  [61, "Alle 2 Monate"],
+  [91, "Alle 3 Monate"],
+  [182, "Jedes halbe Jahr"],
+  [365, "Jedes Jahr"],
+];
+const ROUTINE: Field[] = [
+  {
+    name: "title",
+    label: "Was muss immer wieder gemacht werden?",
+    required: true,
+    max: 100,
+    placeholder: "z. B. Wasserkocher entkalken, Rauchmelder testen",
+  },
+  { name: "days", label: "Wie oft?", type: "pick", options: DAYS },
+  { name: "next_on", label: "Nächstes Mal", type: "date", required: true },
+  {
+    name: "assignee",
+    label: "Wer ist dran?",
+    type: "user",
+    empty: "Wer Zeit hat",
+  },
+  { name: "rotate", label: "Danach ist jemand anderes dran", type: "check" },
+];
+
+function Routines({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
+  const today = localToday();
+  const nameOf = (id: string) => wg.users.find((u) => u.id === id)?.name;
+  return (
+    <RecordCard
+      title="Regelmäßige Aufgaben"
+      collection="routines"
+      rows={wg.routines}
+      fields={ROUTINE}
+      defaults={{ days: 91, next_on: today, assignee: me.id, rotate: true }}
+      users={wg.users}
+      run={run}
+      nameOf={(r) => r.title}
+      add="Regelmäßige Aufgabe hinzufügen"
+      empty="Filter wechseln, entkalken, Rauchmelder testen: Die App erinnert, wenn es wieder so weit ist."
+      render={(r) => (
+        <>
+          <Check
+            done={r.last_on === today}
+            label={`${r.title} ist erledigt`}
+            onChange={(done) =>
+              run(async () => {
+                if (done)
+                  await pb.send(`/api/wg/routines/${r.id}/done`, {
+                    method: "POST",
+                  });
+              })
+            }
+          />
+          <div className="grow">
+            <b>{r.title}</b>
+            <small className={r.next_on < today ? "late" : ""}>
+              {r.next_on <= today
+                ? `Seit ${shortDay(r.next_on)} dran`
+                : `Wieder am ${r.next_on.slice(0, 4) === today.slice(0, 4) ? shortDay(r.next_on) : fullDay(r.next_on)}`}
+              , {nameOf(r.assignee) ?? "wer Zeit hat"}
+            </small>
+            <small>
+              {DAYS.find(([days]) => days === r.days)?.[1] ??
+                `Alle ${r.days} Tage`}
+              {r.last_on && `, zuletzt am ${shortDay(r.last_on)}`}
+            </small>
+          </div>
+        </>
+      )}
+    />
+  );
+}
 
 export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   const current = mondayOf(localToday());
@@ -148,6 +226,7 @@ export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           <button className="primary">Aufgabe verteilen</button>
         </form>
       </Card>
+      <Routines wg={wg} me={me} run={run} />
     </div>
   );
 }

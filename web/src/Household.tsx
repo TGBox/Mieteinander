@@ -9,6 +9,53 @@ import type { Run } from "./useWg";
 const update = (values: Partial<Home>) =>
   pb.collection("household").update(HOUSEHOLD, values);
 
+export const Qr = ({ text, label }: { text: string; label: string }) => (
+  <div
+    className="qr"
+    role="img"
+    aria-label={label}
+    dangerouslySetInnerHTML={{ __html: renderSVG(text) }}
+  />
+);
+
+export function Rules({ home, run }: { home: Home; run: Run }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <Card title="Hausregeln">
+      {editing ? (
+        <RecordForm
+          fields={[
+            {
+              name: "rules",
+              label: "Regeln, eine pro Zeile",
+              type: "area",
+              max: 3000,
+              placeholder: "Ab 22 Uhr ist Ruhe\nSchuhe bitte im Flur ausziehen",
+            },
+          ]}
+          initial={home}
+          onCancel={() => setEditing(false)}
+          onSave={async (values) => {
+            const saved = await run(() => update(values));
+            if (saved) setEditing(false);
+            return saved;
+          }}
+        />
+      ) : (
+        <>
+          <p className={home.rules ? "lines" : "muted"}>
+            {home.rules ||
+              "Noch keine Regeln. Auch Gäste sehen sie, wenn ihr ihnen einen Gästezugang gebt."}
+          </p>
+          <button className="secondary" onClick={() => setEditing(true)}>
+            {home.rules ? "Regeln ändern" : "Regeln aufschreiben"}
+          </button>
+        </>
+      )}
+    </Card>
+  );
+}
+
 export function Address({ home, run }: { home: Home; run: Run }) {
   const [editing, setEditing] = useState(false);
   return (
@@ -66,15 +113,9 @@ export function Wifi({ home, run }: { home: Home; run: Run }) {
     <Card title="WLAN">
       {wifi_name && !editing && (
         <>
-          <div
-            className="qr"
-            role="img"
-            aria-label={`QR-Code für das WLAN ${wifi_name}`}
-            dangerouslySetInnerHTML={{
-              __html: renderSVG(
-                wifiText(wifi_name, wifi_password, wifi_security),
-              ),
-            }}
+          <Qr
+            label={`QR-Code für das WLAN ${wifi_name}`}
+            text={wifiText(wifi_name, wifi_password, wifi_security)}
           />
           <p className="muted center">
             Mit der Handykamera scannen und verbinden.

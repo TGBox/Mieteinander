@@ -26,6 +26,8 @@ export type User = RecordModel & {
   emergency_name: string;
   emergency_phone: string;
   about: string;
+  /** Blocks of the start page, separated by commas */
+  start: string;
 };
 export type Chore = RecordModel & { title: string; active: boolean };
 export type ChoreRun = RecordModel & {
@@ -78,6 +80,7 @@ export type Household = RecordModel & {
   wifi_password: string;
   wifi_security: Security;
   bank_manager: string;
+  rules: string;
 };
 export type Contact = RecordModel & {
   name: string;
@@ -90,12 +93,23 @@ export type Rent = RecordModel & RentItem & { title: string; note: string };
 export type WasteDate = RecordModel & { kind: WasteKind; date: Day };
 export type PaymentRecord = RecordModel & Payment & { note: string };
 export type PaymentMark = RecordModel & Mark;
+export type Category =
+  "food" | "household" | "fixed" | "home" | "leisure" | "other";
+export type RegularCost = RecordModel & {
+  title: string;
+  amount: number;
+  category: Category | "";
+  first_due: Day;
+  every: number;
+  note: string;
+};
 export type Purchase = RecordModel & {
   title: string;
   amount: number;
   bought_on: Day;
   buyer: string;
-  status: "logged" | "requested" | "paid" | "declined";
+  status: "logged" | "requested" | "paid" | "declined" | "auto";
+  category: Category | "";
   note: string;
 };
 export type Balance = RecordModel & {
@@ -183,7 +197,49 @@ export type Meal = RecordModel & {
   note: string;
   cook: string;
   eaters: string[];
+  /** One per line */
+  ingredients: string;
 };
+export type Dish = RecordModel & {
+  title: string;
+  ingredients: string;
+  note: string;
+};
+export type Routine = RecordModel & {
+  title: string;
+  days: number;
+  next_on: Day;
+  /** Empty means whoever has time */
+  assignee: string;
+  rotate: boolean;
+  last_on: Day | "";
+};
+export type Poll = RecordModel & {
+  title: string;
+  /** One per line */
+  options: string;
+  multiple: boolean;
+  closed: boolean;
+  created_by: string;
+};
+export type PollVote = RecordModel & {
+  poll: string;
+  user: string;
+  /** Positions in "options", separated by commas */
+  choices: string;
+};
+export type Pin = RecordModel & {
+  text: string;
+  until: Day | "";
+  created_by: string;
+  created: string;
+};
+export type GuestLink = RecordModel & {
+  title: string;
+  token: string;
+  until: Day | "";
+};
+export type CalendarLink = RecordModel & { token: string };
 export type Loan = RecordModel & {
   title: string;
   owner: string;

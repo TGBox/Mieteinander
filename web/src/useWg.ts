@@ -6,12 +6,15 @@ import {
   type Balance,
   type Booking,
   type CalendarEvent,
+  type CalendarLink,
   type Chore,
   type ChoreRun,
   type Contact,
   type Damage,
+  type Dish,
   type Fact,
   type Feed,
+  type GuestLink,
   type HouseDocument,
   type Household,
   type LandlordNews,
@@ -26,10 +29,15 @@ import {
   type NoticeSettings,
   type PaymentMark,
   type PaymentRecord,
+  type Pin,
+  type Poll,
+  type PollVote,
   pb,
   type Proposal,
   type Purchase,
+  type RegularCost,
   type Rent,
+  type Routine,
   type Supply,
   type Task,
   type User,
@@ -70,6 +78,14 @@ export type Wg = {
   loans: Loan[];
   moves: Move[];
   moveItems: MoveItem[];
+  dishes: Dish[];
+  routines: Routine[];
+  regularCosts: RegularCost[];
+  polls: Poll[];
+  pollVotes: PollVote[];
+  pins: Pin[];
+  guestLinks: GuestLink[];
+  calendarLinks: CalendarLink[];
 };
 
 const since = () => addDays(mondayOf(localToday()), -28);
@@ -152,6 +168,14 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   loans: ["loans", all("loans", "-created")],
   moves: ["moves", all("moves", "-day")],
   moveItems: ["move_items", all("move_items", "position,created,id")],
+  dishes: ["dishes", all("dishes", "title")],
+  routines: ["routines", all("routines", "next_on,title")],
+  regularCosts: ["regular_costs", all("regular_costs", "-amount")],
+  polls: ["polls", latest("polls", 30)],
+  pollVotes: ["poll_votes", latest("poll_votes", 300)],
+  pins: ["pins", latest("pins", 50)],
+  guestLinks: ["guest_links", all("guest_links")],
+  calendarLinks: ["calendar_links", all("calendar_links", "id")],
 };
 const KEYS = Object.keys(SOURCES) as (keyof Wg)[];
 

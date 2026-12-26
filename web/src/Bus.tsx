@@ -51,7 +51,7 @@ function useBoard(stops: string) {
   return { board, error, now };
 }
 
-function DepartureRow({ d, now }: { d: Departure; now: number }) {
+export function DepartureRow({ d, now }: { d: Departure; now: number }) {
   const minutes = Math.floor((Date.parse(d.at) - now) / 60_000);
   const delay = Math.round((Date.parse(d.at) - Date.parse(d.planned)) / 60_000);
   const state = !d.live
@@ -134,6 +134,38 @@ function StopPicker({ chosen, run }: { chosen: number[]; run: Run }) {
         </>
       )}
     </details>
+  );
+}
+
+/** The next departures for the start page */
+export function NextBuses({ wg }: { wg: Wg }) {
+  const stops = wg.household[0]?.bus_stops ?? "";
+  const { board, error, now } = useBoard(stops);
+  if (board?.stops.length === 0) return null;
+  return (
+    <Card title="Nächste Busse">
+      {error && <p className="muted">{error}</p>}
+      {!board && !error && <p className="muted">Lädt …</p>}
+      {board?.stops.map((stop) => {
+        const next = stop.departures
+          .filter((d) => Date.parse(d.at) > now - 30_000)
+          .slice(0, 2);
+        return (
+          <div key={stop.number}>
+            <small>{stop.name}</small>
+            {next.length === 0 && <p>Gerade fährt hier nichts.</p>}
+            {next.map((d) => (
+              <DepartureRow
+                key={`${d.line}${d.to}${d.platform}${d.planned}`}
+                d={d}
+                now={now}
+              />
+            ))}
+          </div>
+        );
+      })}
+      <a href="#bus">Alle Abfahrten</a>
+    </Card>
   );
 }
 

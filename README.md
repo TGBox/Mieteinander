@@ -96,6 +96,20 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 - Wer auf der Einkaufsliste Dinge abhakt und den Betrag einträgt, legt damit einen Kauf an. Vorräte bleiben danach stehen und lassen sich wieder als leer markieren.
 - Ein Einkaufsvorschlag ist angenommen, sobald mehr als die Hälfte der Anwesenden dafür ist.
 
+- Regelmäßige Ausgaben trägt die App am fälligen Tag selbst als Kauf ein. War der Server aus, holt sie es nach. Tage vor dem Anlegen bleiben leer.
+
+## Kochplan, Umfragen, regelmäßige Aufgaben
+
+- Zutaten stehen zeilenweise beim Essen. Was fehlt, kommt mit einem Tipp auf die Einkaufsliste, ohne dass jede Zutat eine Mitteilung auslöst.
+- Der nächste Termin einer regelmäßigen Aufgabe zählt ab dem Tag, an dem sie wirklich erledigt wurde. Auf Wunsch ist danach die nächste anwesende Person dran.
+- Antworten einer Umfrage lassen sich nach dem Start nicht mehr ändern. Beenden und löschen kann sie nur, wer sie gestartet hat.
+
+## Kalender-Abo und Gästezugang
+
+- Beides sind geheime Links, die ohne Anmeldung funktionieren und sich jederzeit löschen lassen. Danach sind sie sofort ungültig.
+- Der Gästezugang zeigt WLAN, Hausregeln, Adresse und Busse, sonst nichts. Man kann ihn auf dem eigenen Handy zeigen, scannen lassen oder als Aushang drucken.
+- Beide Links gehen nur auf Geräten, die den Server erreichen. Google Kalender ruft Abos über das Internet ab und scheitert deshalb an einer privaten Adresse. Das iPhone und Apps wie ICSx⁵ fragen selbst nach.
+
 ## Waschen, Zähler, Dokumente
 
 - Waschmaschine und Bad kann immer nur eine Person zur selben Zeit reservieren. Nach dem Waschen erinnert die App ans Abhängen, bis zu viermal im Abstand von einem Tag.

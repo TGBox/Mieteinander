@@ -2,6 +2,7 @@ import { useState } from "react";
 import { localToday } from "../../shared/dates";
 import { pb, type Supply } from "./api";
 import { type Field, RecordForm } from "./forms";
+import { CATEGORIES } from "./Money";
 import { Card, Check, DeleteButton } from "./ui";
 import type { Run, Wg } from "./useWg";
 
@@ -22,6 +23,12 @@ const BILL: Field[] = [
     label: "Was hat alles zusammen gekostet?",
     type: "euro",
     required: true,
+  },
+  {
+    name: "category",
+    label: "Kategorie",
+    type: "choice",
+    options: CATEGORIES,
   },
   { name: "ask", label: "Geld vom WG-Konto anfragen", type: "check" },
 ];
@@ -77,6 +84,7 @@ export function Shopping({ wg, run }: { wg: Wg; run: Run }) {
           title: titleOf(bought),
           amount: bill.amount,
           bought_on: localToday(),
+          category: bill.category,
           status: bill.ask ? "requested" : "logged",
         });
       putAway(batch, bought);
@@ -135,8 +143,8 @@ export function Shopping({ wg, run }: { wg: Wg; run: Run }) {
             </b>
             <RecordForm
               className=""
-              fields={hasManager ? BILL : BILL.slice(0, 1)}
-              initial={{ ask: true }}
+              fields={hasManager ? BILL : BILL.slice(0, 2)}
+              initial={{ ask: true, category: "food" }}
               submit="In die Kasse eintragen"
               onSave={finish}
             />
