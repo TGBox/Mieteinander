@@ -1,14 +1,28 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { addDays, localToday, mondayOf } from "../../shared/dates";
 import {
   type Absence,
   type Activity,
+  type Balance,
   type Chore,
   type ChoreRun,
+  type Contact,
+  type Fact,
+  type Feed,
+  type Household,
   messageOf,
+  type Notice,
+  type NoticeSettings,
+  type PaymentMark,
+  type PaymentRecord,
   pb,
+  type Proposal,
+  type Purchase,
+  type Rent,
   type Task,
   type User,
+  type Vote,
+  type WasteDate,
 } from "./api";
 
 export type Wg = {
@@ -18,74 +32,133 @@ export type Wg = {
   absences: Absence[];
   tasks: Task[];
   activity: Activity[];
+  notices: Notice[];
+  noticeSettings: NoticeSettings[];
+  household: Household[];
+  contacts: Contact[];
+  facts: Fact[];
+  rent: Rent[];
+  waste: WasteDate[];
+  payments: PaymentRecord[];
+  marks: PaymentMark[];
+  purchases: Purchase[];
+  balances: Balance[];
+  proposals: Proposal[];
+  votes: Vote[];
+  feeds: Feed[];
 };
 
-const COLLECTIONS = [
-  "users",
-  "chores",
-  "chore_runs",
-  "absences",
-  "tasks",
-  "activity",
-];
-
-async function loadAll(): Promise<Wg> {
-  const since = addDays(mondayOf(localToday()), -28);
-  const [users, chores, runs, absences, tasks, activity] = await Promise.all([
-    pb.collection("users").getFullList<User>({ sort: "created,id" }),
-    pb.collection("chores").getFullList<Chore>({ sort: "created,id" }),
-    pb.collection("chore_runs").getFullList<ChoreRun>({
-      filter: pb.filter("week >= {:since}", { since }),
-    }),
-    pb.collection("absences").getFullList<Absence>({ sort: "from" }),
-    pb.collection("tasks").getFullList<Task>({
-      filter: pb.filter("done = false || done_at >= {:since}", { since }),
-      sort: "done,created",
-    }),
+const since = () => addDays(mondayOf(localToday()), -28);
+const all =
+  <T>(collection: string, sort = "created,id", filter?: () => string) =>
+  () =>
+    pb.collection(collection).getFullList<T>({ sort, filter: filter?.() });
+const latest =
+  <T>(collection: string, count: number) =>
+  () =>
     pb
-      .collection("activity")
-      .getList<Activity>(1, 8, { sort: "-created" })
-      .then((page) => page.items),
-  ]);
-  return { users, chores, runs, absences, tasks, activity };
-}
+      .collection(collection)
+      .getList<T>(1, count, { sort: "-created", skipTotal: true })
+      .then((page) => page.items);
+
+type Source<T> = [collection: string, load: () => Promise<T>];
+const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
+  users: ["users", all("users")],
+  chores: ["chores", all("chores")],
+  runs: [
+    "chore_runs",
+    all("chore_runs", "week", () =>
+      pb.filter("week >= {:since}", { since: since() }),
+    ),
+  ],
+  absences: ["absences", all("absences", "from")],
+  tasks: [
+    "tasks",
+    all("tasks", "done,created", () =>
+      pb.filter("done = false || done_at >= {:since}", { since: since() }),
+    ),
+  ],
+  activity: ["activity", latest("activity", 8)],
+  notices: ["notices", latest("notices", 50)],
+  noticeSettings: ["notice_settings", all("notice_settings", "id")],
+  household: ["household", all("household", "id")],
+  contacts: ["contacts", all("contacts", "-emergency,created,id")],
+  facts: ["facts", all("facts")],
+  rent: ["rent_items", all("rent_items", "-amount")],
+  waste: [
+    "waste_dates",
+    all("waste_dates", "date,kind", () =>
+      pb.filter("date >= {:today}", { today: localToday() }),
+    ),
+  ],
+  payments: ["payments", all("payments")],
+  marks: [
+    "payment_marks",
+    all("payment_marks", "due", () =>
+      pb.filter("due >= {:since}", { since: addDays(localToday(), -40) }),
+    ),
+  ],
+  purchases: ["purchases", latest("purchases", 100)],
+  balances: ["balances", latest("balances", 12)],
+  proposals: ["proposals", latest("proposals", 30)],
+  votes: ["votes", latest("votes", 300)],
+  feeds: ["feeds", all("feeds", "id")],
+};
+const KEYS = Object.keys(SOURCES) as (keyof Wg)[];
 
 /** Loads the household state and keeps it current when another device changes something. */
 export function useWg() {
-  const [wg, setWg] = useState<Wg | null>(null);
+  const [data, setData] = useState<Partial<Wg>>({});
   const [error, setError] = useState("");
-  const latest = useRef(0);
+  const [tickets] = useState(() => new Map<keyof Wg, number>());
 
-  const reload = useCallback(async () => {
-    const ticket = ++latest.current;
-    try {
-      const next = await loadAll();
-      if (ticket === latest.current) {
-        setWg(next);
-        setError("");
+  const reload = useCallback(
+    async (keys: (keyof Wg)[] = KEYS) => {
+      try {
+        const parts = await Promise.all(
+          keys.map(async (key) => {
+            const ticket = (tickets.get(key) ?? 0) + 1;
+            tickets.set(key, ticket);
+            const value = await SOURCES[key][1]();
+            // A slower, older answer must not replace a newer one
+            return tickets.get(key) === ticket ? { [key]: value } : {};
+          }),
+        );
+        setData((old) => Object.assign({}, old, ...parts));
+        if (keys === KEYS) setError("");
+      } catch (e) {
+        setError(messageOf(e));
       }
-    } catch (e) {
-      if (ticket === latest.current) setError(messageOf(e));
-    }
-  }, []);
+    },
+    [tickets],
+  );
 
   useEffect(() => {
     let timer = 0;
-    const soon = () => {
+    const changed = new Set<keyof Wg>();
+    const soon = (keys: (keyof Wg)[]) => {
+      keys.forEach((key) => changed.add(key));
       window.clearTimeout(timer);
-      timer = window.setTimeout(reload, 80);
+      timer = window.setTimeout(() => {
+        const next = changed.size === KEYS.length ? KEYS : [...changed];
+        changed.clear();
+        void reload(next);
+      }, 80);
     };
+    const everything = () => soon(KEYS);
     const onVisible = () => {
-      if (document.visibilityState === "visible") soon();
+      if (document.visibilityState === "visible") everything();
     };
     // PB_CONNECT also fires on every reconnect, so missed changes are reloaded.
     const subscriptions = [
-      "PB_CONNECT",
-      ...COLLECTIONS.map((c) => `${c}/*`),
-    ].map((topic) => pb.realtime.subscribe(topic, soon));
+      pb.realtime.subscribe("PB_CONNECT", everything),
+      ...KEYS.map((key) =>
+        pb.realtime.subscribe(`${SOURCES[key][0]}/*`, () => soon([key])),
+      ),
+    ];
     subscriptions.forEach((s) => s.catch(() => undefined));
     document.addEventListener("visibilitychange", onVisible);
-    soon();
+    everything();
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
@@ -110,6 +183,7 @@ export function useWg() {
     [reload],
   );
 
+  const wg = KEYS.every((key) => data[key]) ? (data as Wg) : null;
   return { wg, error, clearError: () => setError(""), run };
 }
 

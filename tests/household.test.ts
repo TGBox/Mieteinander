@@ -1,0 +1,330 @@
+import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
+import { createECDH, randomBytes } from "node:crypto";
+import type PocketBase from "pocketbase";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { addDays, localToday } from "../shared/dates";
+import { id, startServer, status } from "./helpers";
+
+const PUSH_PORT = 8125;
+const PUSH_URL = `http://127.0.0.1:${PUSH_PORT}/`;
+const HOME = "unserewohnung00";
+const today = localToday();
+
+let wg: Awaited<ReturnType<typeof startServer>>;
+let alex: PocketBase, kim: PocketBase, robin: PocketBase, admin: PocketBase;
+let pushService: Server;
+const pushed: { url: string; headers: IncomingHttpHeaders; size: number }[] =
+  [];
+
+const notices = async (pb: PocketBase, kind: string) =>
+  (await pb.collection("notices").getFullList({ sort: "created" })).filter(
+    (n) => n.kind === kind,
+  );
+/** Runs a cron job now and gives it time to finish. */
+const cron = async (name: string) => {
+  await admin.crons.run(name);
+  await new Promise((r) => setTimeout(r, 700));
+};
+
+beforeAll(async () => {
+  pushService = createServer((req, res) => {
+    let size = 0;
+    req.on("data", (chunk) => (size += chunk.length));
+    req.on("end", () => {
+      pushed.push({ url: req.url!, headers: req.headers, size });
+      res.writeHead(req.url === "/gone" ? 410 : 201).end();
+    });
+  }).listen(PUSH_PORT, "127.0.0.1");
+  wg = await startServer(8124, {
+    WG_PUSH_TEST_URL: PUSH_URL,
+    WG_BUS_STOPS: "1240",
+  });
+  alex = await wg.moveIn("Alex");
+  kim = await wg.moveIn("Kim");
+  robin = await wg.moveIn("Robin");
+  admin = await wg.admin();
+});
+afterAll(async () => {
+  pushService?.close();
+  await wg?.stop();
+});
+
+describe("profile", () => {
+  // 1x1 PNG
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  it("accepts a picture and refuses other files", async () => {
+    const upload = (content: Buffer, name: string) =>
+      alex.collection("users").update(id(alex), {
+        avatar: new File([new Uint8Array(content)], name),
+      });
+    expect((await upload(png, "ich.png")).avatar).toMatch(/\.png$/);
+    expect(
+      await status(upload(Buffer.from("<svg onload='x'/>"), "ich.png")),
+    ).toBe(400);
+  });
+});
+
+describe("rights", () => {
+  it("shows household data to nobody outside", async () => {
+    const stranger = wg.client();
+    for (const name of [
+      "household",
+      "contacts",
+      "facts",
+      "rent_items",
+      "waste_dates",
+      "payments",
+      "payment_marks",
+      "purchases",
+      "balances",
+      "proposals",
+      "votes",
+      "feeds",
+      "notices",
+      "notice_settings",
+      "push_devices",
+    ])
+      expect((await stranger.collection(name).getList()).totalItems, name).toBe(
+        0,
+      );
+    expect(await status(alex.collection("server_keys").getList())).toBe(403);
+    expect(await status(stranger.send("/api/wg/departures", {}))).toBe(401);
+    expect(await status(stranger.send("/api/wg/push-key", {}))).toBe(401);
+  });
+});
+
+describe("bus stops", () => {
+  it("start with the configured ones and only accept stop numbers", async () => {
+    const household = alex.collection("household");
+    expect((await household.getOne(HOME)).bus_stops).toBe("1240");
+    const change = (bus_stops: string) => household.update(HOME, { bus_stops });
+    expect(await status(change("1240&x=1"))).toBe(400);
+    expect(await status(change("1240,1008"))).toBe(200);
+    expect(await status(change(""))).toBe(200);
+  });
+});
+
+describe("notifications", () => {
+  it("reminds of bins once and respects each person's switches", async () => {
+    await kim.collection("notice_settings").create({
+      user: id(kim),
+      off: ["waste_bio"],
+      remind_hour: 0,
+    });
+    await alex
+      .collection("notice_settings")
+      .create({ user: id(alex), remind_hour: 0 });
+    await robin
+      .collection("notice_settings")
+      .create({ user: id(robin), paused: true, remind_hour: 0 });
+    const date = addDays(today, 1);
+    const batch = alex.createBatch();
+    for (const kind of ["bio", "paper"])
+      batch.collection("waste_dates").create({ kind, date });
+    await batch.send();
+
+    await cron("erinnerungen");
+    await cron("erinnerungen");
+    expect(await notices(alex, "waste_bio")).toHaveLength(1);
+    expect(await notices(alex, "waste_paper")).toHaveLength(1);
+    expect(await notices(kim, "waste_bio")).toHaveLength(0);
+    expect(await notices(kim, "waste_paper")).toHaveLength(1);
+    expect(await notices(robin, "waste_paper")).toHaveLength(0);
+  });
+
+  it("only lets people mark their own notices as read", async () => {
+    const [notice] = await notices(alex, "waste_bio");
+    const change = { read: true, title: "gefälscht" };
+    expect(
+      await status(kim.collection("notices").update(notice!.id, change)),
+    ).toBe(404);
+    expect(
+      await alex.collection("notices").update(notice!.id, change),
+    ).toMatchObject({ read: true, title: "Biomüll rausstellen" });
+  });
+
+  it("does not remind of a payment that is ticked off", async () => {
+    const rent = await alex.collection("payments").create({
+      title: "Miete",
+      amount: 45000,
+      first_due: today,
+      every: 1,
+      remind_days: 2,
+    });
+    const mark = { payment: rent.id, due: today };
+    expect(
+      await status(
+        kim.collection("payment_marks").create({ ...mark, user: id(alex) }),
+      ),
+    ).toBe(400);
+    await kim.collection("payment_marks").create({ ...mark, user: id(kim) });
+    await cron("erinnerungen");
+    expect((await notices(alex, "payment")).map((n) => n.title)).toEqual([
+      "Miete bezahlen",
+    ]);
+    expect(await notices(kim, "payment")).toHaveLength(0);
+  });
+
+  it("sends encrypted push messages, waits during quiet hours and forgets old devices", async () => {
+    const ecdh = createECDH("prime256v1");
+    const device = (path: string) => ({
+      user: id(alex),
+      endpoint: PUSH_URL + path,
+      p256dh: ecdh.generateKeys().toString("base64url"),
+      auth: randomBytes(16).toString("base64url"),
+    });
+    const devices = alex.collection("push_devices");
+    expect(
+      await status(
+        devices.create({ ...device("x"), endpoint: "https://example.com/x" }),
+      ),
+    ).toBe(400);
+    await devices.create(device("phone"));
+    await devices.create(device("gone"));
+
+    const [settings] = await alex.collection("notice_settings").getFullList();
+    const hour = new Date().getHours();
+    const quiet = (from: number, until: number) =>
+      alex
+        .collection("notice_settings")
+        .update(settings!.id, { quiet_from: from, quiet_until: until });
+    await quiet(hour, (hour + 2) % 24);
+    await kim
+      .collection("tasks")
+      .create({ title: "Altglas", assignee: id(alex) });
+    expect(await notices(alex, "task_new")).toHaveLength(1);
+    await cron("erinnerungen");
+    expect(pushed).toHaveLength(0);
+
+    await quiet(0, 0);
+    await cron("erinnerungen");
+    expect(pushed.map((p) => p.url).sort()).toEqual(["/gone", "/phone"]);
+    expect(pushed[0]!.headers["content-encoding"]).toBe("aes128gcm");
+    expect(pushed[0]!.headers.authorization).toMatch(/^vapid t=/);
+    expect(pushed[0]!.size).toBeGreaterThan(100);
+    expect(await devices.getFullList()).toHaveLength(1);
+    expect(await alex.send("/api/wg/push-test", { method: "POST" })).toEqual({
+      sent: 1,
+    });
+  });
+});
+
+describe("shared account", () => {
+  const purchase = (state: string) => ({
+    title: "Putzmittel",
+    amount: 1250,
+    bought_on: today,
+    status: state,
+  });
+
+  it("needs a manager before money can be requested", async () => {
+    expect(
+      await status(alex.collection("purchases").create(purchase("requested"))),
+    ).toBe(400);
+    const household = (pb: PocketBase, manager: string) =>
+      pb.collection("household").update(HOME, { bank_manager: manager });
+    await household(alex, id(kim));
+    expect(await status(household(alex, id(alex)))).toBe(403);
+  });
+
+  it("lets only the manager pay and freezes what was paid", async () => {
+    const purchases = (pb: PocketBase) => pb.collection("purchases");
+    const bought = await purchases(alex).create({
+      ...purchase("requested"),
+      buyer: id(robin),
+    });
+    expect(bought.buyer).toBe(id(alex));
+    expect(await notices(kim, "money_request")).toHaveLength(1);
+
+    const pay = (pb: PocketBase, more = {}) =>
+      purchases(pb).update(bought.id, { status: "paid", ...more });
+    expect(await status(pay(alex))).toBe(403);
+    expect(await status(pay(robin))).toBe(403);
+    expect(await status(purchases(kim).update(bought.id, { amount: 1 }))).toBe(
+      403,
+    );
+    expect(await pay(kim, { amount: 999 })).toMatchObject({
+      status: "paid",
+      amount: 1250,
+      decided_by: id(kim),
+    });
+    expect(await notices(alex, "money_answer")).toHaveLength(1);
+    expect(
+      await purchases(alex).update(bought.id, { amount: 5000 }),
+    ).toMatchObject({ amount: 1250, decided_by: id(kim) });
+    expect(await status(purchases(alex).delete(bought.id))).toBe(404);
+  });
+
+  it("lets a purchase be logged first and requested later", async () => {
+    const bought = await robin
+      .collection("purchases")
+      .create(purchase("logged"));
+    expect(await notices(kim, "money_request")).toHaveLength(1);
+    expect(
+      await status(
+        kim.collection("purchases").update(bought.id, { status: "paid" }),
+      ),
+    ).toBe(400);
+    await robin
+      .collection("purchases")
+      .update(bought.id, { status: "requested" });
+    expect(await notices(kim, "money_request")).toHaveLength(2);
+  });
+
+  it("only takes the balance from the manager", async () => {
+    const balance = { amount: 34050, by: id(alex), source: "bank" };
+    expect(await status(alex.collection("balances").create(balance))).toBe(403);
+    await kim.collection("balances").create(balance);
+    const [latest] = await alex.collection("balances").getFullList();
+    expect(latest).toMatchObject({
+      amount: 34050,
+      by: id(kim),
+      source: "manual",
+    });
+  });
+});
+
+describe("proposals", () => {
+  it("accepts with a majority and then closes the vote", async () => {
+    const proposal = await alex
+      .collection("proposals")
+      .create({ title: "Staubsauger", amount: 12900, status: "accepted" });
+    expect(proposal.status).toBe("open");
+    expect(await notices(kim, "proposal_new")).toHaveLength(1);
+    const vote = (pb: PocketBase, user: string, yes: boolean) =>
+      pb.collection("votes").create({ proposal: proposal.id, user, yes });
+    expect(await status(vote(kim, id(robin), true))).toBe(400);
+    await vote(kim, id(kim), true);
+    expect(
+      await alex.collection("proposals").getOne(proposal.id),
+    ).toMatchObject({ status: "accepted" });
+    expect(await notices(alex, "proposal_result")).toHaveLength(1);
+    expect(await status(vote(robin, id(robin), false))).toBe(400);
+  });
+
+  it("declines when a majority is out of reach", async () => {
+    const proposal = await alex
+      .collection("proposals")
+      .create({ title: "Whirlpool" });
+    for (const pb of [kim, robin])
+      await pb
+        .collection("votes")
+        .create({ proposal: proposal.id, user: id(pb), yes: false });
+    expect(
+      (await alex.collection("proposals").getOne(proposal.id)).status,
+    ).toBe("declined");
+  });
+});
+
+describe("server log", () => {
+  it("contains no script errors", async () => {
+    const logs = await admin.logs.getList(1, 200, { filter: "level >= 8" });
+    const errors = logs.items
+      .map((l) => `${l.message} ${JSON.stringify(l.data)}`)
+      .filter((l) => /TypeError|ReferenceError|GoError|cron/i.test(l));
+    expect(errors).toEqual([]);
+  });
+});

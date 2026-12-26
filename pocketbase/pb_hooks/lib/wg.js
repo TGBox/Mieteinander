@@ -1,4 +1,4 @@
-const planner = require(`${__hooks}/lib/planner.js`);
+const planner = require(`${__hooks}/lib/shared.js`);
 
 const WEEKS_AHEAD = 4;
 

@@ -1,59 +1,12 @@
-import { type ChildProcess, spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import PocketBase, { ClientResponseError, type RecordModel } from "pocketbase";
-import { EventSource } from "eventsource";
+import type PocketBase from "pocketbase";
+import type { RecordModel } from "pocketbase";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays, localToday, mondayOf } from "../shared/dates";
+import { account, CODE, id, startServer, status } from "./helpers";
 
-// Starts a real PocketBase with an empty database. POCKETBASE_BIN points to the binary.
-const bin = process.env.POCKETBASE_BIN;
-if (!bin)
-  throw new Error("Bitte POCKETBASE_BIN auf das PocketBase-Programm setzen.");
-
-// Node has no built-in EventSource, but the PocketBase client needs it for realtime updates.
-Object.assign(globalThis, { EventSource });
-
-const PORT = 8123;
-const URL = `http://127.0.0.1:${PORT}`;
-const CODE = "nur-fuer-die-wg";
-const data = mkdtempSync(join(tmpdir(), "wg-"));
-let server: ChildProcess;
-let output = "";
-
-const client = () => {
-  const pb = new PocketBase(URL);
-  pb.autoCancellation(false);
-  return pb;
-};
-const colors = ["petrol", "apricot", "indigo", "mint", "plum"];
-const account = (
-  name: string,
-  inviteCode = CODE,
-  password = "langes-passwort",
-) => ({
-  name,
-  email: `${name.toLowerCase()}@example.com`,
-  password,
-  passwordConfirm: password,
-  color: colors[0],
-  inviteCode,
-});
-async function moveIn(name: string) {
-  const pb = client();
-  await pb.collection("users").create(account(name));
-  await pb
-    .collection("users")
-    .authWithPassword(`${name.toLowerCase()}@example.com`, "langes-passwort");
-  return pb;
-}
-const id = (pb: PocketBase) => pb.authStore.record!.id;
-const status = (p: Promise<unknown>) =>
-  p.then(
-    () => 200,
-    (e: ClientResponseError) => e.status,
-  );
+let wg: Awaited<ReturnType<typeof startServer>>;
+const client = () => wg.client();
+const moveIn = (name: string) => wg.moveIn(name);
 const week = mondayOf(localToday());
 const runs = (pb: PocketBase, w: string) =>
   pb
@@ -69,38 +22,9 @@ let alex: PocketBase,
   guest: PocketBase;
 
 beforeAll(async () => {
-  const dir = join(import.meta.dirname, "../pocketbase");
-  server = spawn(
-    bin,
-    [
-      "serve",
-      `--http=127.0.0.1:${PORT}`,
-      `--dir=${data}`,
-      `--hooksDir=${dir}/pb_hooks`,
-      `--migrationsDir=${dir}/pb_migrations`,
-      "--automigrate=false",
-      "--hooksWatch=false",
-    ],
-    { env: { ...process.env, WG_INVITE_CODE: CODE } },
-  );
-  server.stdout?.on("data", (d) => (output += d));
-  server.stderr?.on("data", (d) => (output += d));
-  for (let i = 0; i < 100; i++) {
-    if (
-      await fetch(`${URL}/api/health`).then(
-        (r) => r.ok,
-        () => false,
-      )
-    )
-      return;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error(`PocketBase startet nicht:\n${output}`);
+  wg = await startServer(8123);
 });
-afterAll(() => {
-  server?.kill();
-  rmSync(data, { recursive: true, force: true });
-});
+afterAll(() => wg?.stop());
 
 describe("accounts", () => {
   it("rejects sign-ups with a wrong code or a short password", async () => {

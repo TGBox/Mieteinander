@@ -1,0 +1,60 @@
+import { addDays, type Day } from "./dates";
+
+export type Payment = {
+  id: string;
+  title: string;
+  amount: number;
+  first_due: Day;
+  /** Months between two due days. 0 means the payment happens once. */
+  every: number;
+  remind_days: number;
+  /** Empty means everyone. */
+  people: string[];
+};
+export type Mark = { payment: string; user: string; due: Day };
+
+/** Open payments stay visible for this long after their due day. */
+export const GRACE_DAYS = 31;
+
+/** Adds months and stays inside the target month, so 31 January is followed by 28 February. */
+export function addMonths(day: Day, count: number): Day {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  const last = new Date(Date.UTC(y, m - 1 + count + 1, 0));
+  last.setUTCDate(Math.min(d, last.getUTCDate()));
+  return last.toISOString().slice(0, 10);
+}
+
+export function dueDays(
+  payment: Pick<Payment, "first_due" | "every">,
+  from: Day,
+  to: Day,
+): Day[] {
+  const days: Day[] = [];
+  for (let i = 0; i < 1200; i++) {
+    const day = addMonths(payment.first_due, i * payment.every);
+    if (day > to) break;
+    if (day >= from) days.push(day);
+    if (payment.every < 1) break;
+  }
+  return days;
+}
+
+export const concerns = (payment: Payment, user: string) =>
+  payment.people.length === 0 || payment.people.includes(user);
+
+/** The oldest due day this person has not ticked off yet, or null if nothing is left. */
+export function nextDue(
+  payment: Payment,
+  user: string,
+  marks: Mark[],
+  today: Day,
+): Day | null {
+  return (
+    dueDays(payment, addDays(today, -GRACE_DAYS), addDays(today, 750)).find(
+      (due) =>
+        !marks.some(
+          (m) => m.payment === payment.id && m.user === user && m.due === due,
+        ),
+    ) ?? null
+  );
+}

@@ -27,3 +27,13 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Server Tests
+        run: |
+          (cd server && go build -o pocketbase .)
+          POCKETBASE_BIN="$PWD/server/pocketbase" npm run test:server

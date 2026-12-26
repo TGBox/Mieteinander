@@ -56,11 +56,21 @@ onRecordUpdateRequest((e) => {
   const title = e.app
     .findRecordById("chores", e.record.get("chore"))
     .get("title");
-  if (swapped)
+  if (swapped) {
     wg.log(
       e,
       `${title} übernimmt jetzt ${wg.nameOf(e.app, e.record.get("assignee"))}.`,
     );
+    if (!e.auth || e.auth.id !== e.record.get("assignee"))
+      require(`${__hooks}/lib/notices.js`).notify(e.app, {
+        user: e.record.get("assignee"),
+        kind: "task_new",
+        key: `swap:${e.record.id}:${Date.now()}`,
+        title: `Du übernimmst: ${title}`,
+        body: "Der Putzdienst wurde getauscht.",
+        link: "aufgaben",
+      });
+  }
   if (done !== null)
     wg.log(e, done ? `${title} ist geputzt.` : `${title} ist wieder offen.`);
 }, "chore_runs");
@@ -76,6 +86,15 @@ onRecordCreateRequest((e) => {
     e,
     `Neue Aufgabe für ${wg.nameOf(e.app, e.record.get("assignee"))}: ${e.record.get("title")}`,
   );
+  if (!e.auth || e.auth.id !== e.record.get("assignee"))
+    require(`${__hooks}/lib/notices.js`).notify(e.app, {
+      user: e.record.get("assignee"),
+      kind: "task_new",
+      key: `new:${e.record.id}`,
+      title: `Neue Aufgabe: ${e.record.get("title")}`,
+      body: `Von ${wg.nameOf(e.app, e.record.get("created_by"))}`,
+      link: "aufgaben",
+    });
 }, "tasks");
 
 onRecordUpdateRequest((e) => {

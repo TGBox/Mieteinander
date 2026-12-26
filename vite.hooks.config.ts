@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 
-// PocketBase only runs CommonJS, so the rotation from shared/ is compiled for it.
+// PocketBase only runs CommonJS, so shared/ is compiled for it.
 export default defineConfig({
   publicDir: false,
   build: {
@@ -9,9 +9,9 @@ export default defineConfig({
     outDir: "pocketbase/pb_hooks/lib",
     emptyOutDir: false,
     lib: {
-      entry: "shared/planner.ts",
+      entry: "shared/server.ts",
       formats: ["cjs"],
-      fileName: () => "planner.js",
+      fileName: () => "shared.js",
     },
   },
 });

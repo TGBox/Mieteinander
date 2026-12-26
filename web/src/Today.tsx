@@ -2,6 +2,7 @@ import { localToday, mondayOf } from "../../shared/dates";
 import { pb, type User } from "./api";
 import { TaskRow } from "./TaskRow";
 import { Avatar, Card, when } from "./ui";
+import { Upcoming } from "./Upcoming";
 import type { Run, Wg } from "./useWg";
 
 export function Today({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
@@ -48,6 +49,7 @@ export function Today({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
         </div>
       ))}
       <div className="cards">
+        <Upcoming wg={wg} me={me} />
         <Card title="Deine Aufgaben">
           {myTasks.map((t) => (
             <TaskRow key={t.id} task={t} wg={wg} me={me} run={run} />

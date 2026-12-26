@@ -1,21 +1,75 @@
 import { type ReactNode, useState } from "react";
 import { addDays, type Day } from "../../shared/dates";
-import type { User } from "./api";
+import { type Color, COLORS, pb, type User } from "./api";
 
 export function Avatar({
   user,
-  large = false,
+  size = "",
 }: {
   user: User | undefined;
-  large?: boolean;
+  size?: "" | "large" | "huge";
 }) {
+  const className = `avatar ${user?.color ?? "none"} ${size}`;
+  if (user?.avatar)
+    return (
+      <img
+        alt=""
+        className={className}
+        src={pb.files.getURL(
+          user,
+          user.avatar,
+          size === "huge" ? {} : { thumb: "100x100" },
+        )}
+      />
+    );
   return (
-    <span
-      aria-hidden="true"
-      className={`avatar ${user?.color ?? "none"} ${large ? "large" : ""}`}
-    >
+    <span aria-hidden="true" className={className}>
       {user ? user.name.slice(0, 1).toUpperCase() : "?"}
     </span>
+  );
+}
+
+export function ColorPicker({ value = "petrol" }: { value?: Color }) {
+  return (
+    <fieldset className="colors">
+      <legend>Deine Farbe</legend>
+      {COLORS.map(([color, label]) => (
+        <label key={color}>
+          <input
+            type="radio"
+            name="color"
+            value={color}
+            defaultChecked={color === value}
+            aria-label={label}
+          />
+          <span aria-hidden="true" className={`avatar ${color}`} />
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Asks once more before something is gone for good. */
+export function DeleteButton({
+  what,
+  label = "Löschen",
+  onDelete,
+}: {
+  what: string;
+  label?: string;
+  onDelete: () => unknown;
+}) {
+  const [sure, setSure] = useState(false);
+  return (
+    <button
+      type="button"
+      className={`link ${sure ? "danger" : ""}`}
+      aria-label={sure ? `${what} wirklich löschen` : `${what} löschen`}
+      onClick={() => (sure ? onDelete() : setSure(true))}
+      onBlur={() => setSure(false)}
+    >
+      {sure ? "Wirklich löschen?" : label}
+    </button>
   );
 }
 
@@ -56,12 +110,14 @@ export function Check({
 export function Card({
   title,
   children,
+  wide = false,
 }: {
   title: string;
   children: ReactNode;
+  wide?: boolean;
 }) {
   return (
-    <section className="card">
+    <section className={`card ${wide ? "wide" : ""}`}>
       <h2>{title}</h2>
       {children}
     </section>
@@ -76,6 +132,10 @@ const format = (day: Day, options: Intl.DateTimeFormatOptions) =>
 
 export const shortDay = (day: Day) =>
   format(day, { day: "numeric", month: "short" });
+export const weekday = (day: Day) =>
+  format(day, { weekday: "short", day: "numeric", month: "short" });
+export const fullDay = (day: Day) =>
+  format(day, { day: "numeric", month: "long", year: "numeric" });
 export const longDay = (day: Day) =>
   format(day, { weekday: "long", day: "numeric", month: "long" });
 export const weekRange = (monday: Day) =>
