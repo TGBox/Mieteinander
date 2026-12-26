@@ -136,6 +136,8 @@ export const weekday = (day: Day) =>
   format(day, { weekday: "short", day: "numeric", month: "short" });
 export const fullDay = (day: Day) =>
   format(day, { day: "numeric", month: "long", year: "numeric" });
+export const monthName = (day: Day) =>
+  format(day, { month: "long", year: "numeric" });
 export const longDay = (day: Day) =>
   format(day, { weekday: "long", day: "numeric", month: "long" });
 export const weekRange = (monday: Day) =>

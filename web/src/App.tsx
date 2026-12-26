@@ -4,11 +4,14 @@ import { pb } from "./api";
 import { Account } from "./Account";
 import { Auth } from "./Auth";
 import { Bus } from "./Bus";
+import { Calendar } from "./Calendar";
+import { Flat } from "./Flat";
 import { Infos } from "./Infos";
 import { Money } from "./Money";
 import { Notices } from "./Notices";
 import { People } from "./People";
 import { Plan } from "./Plan";
+import { Shopping } from "./Shopping";
 import { Today } from "./Today";
 import { Avatar, longDay } from "./ui";
 import { useWg } from "./useWg";
@@ -22,6 +25,11 @@ const TABS = [
     icon: "M4 6l2 2 3-3M12 7h8M4 13l2 2 3-3M12 14h8M12 20h8M5 20h2",
   },
   {
+    id: "einkauf",
+    label: "Einkauf",
+    icon: "M3 4h3l2.5 11h9.5L20 8H7M9.5 19.5v.5M17 19.5v.5",
+  },
+  {
     id: "kasse",
     label: "Kasse",
     icon: "M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7l11-4v4M16 13.5h1",
@@ -30,6 +38,19 @@ const TABS = [
     id: "infos",
     label: "Infos",
     icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v5M12 7.5v.5",
+    more: true,
+  },
+  {
+    id: "kalender",
+    label: "Kalender",
+    icon: "M4 6h16v14H4zM4 11h16M8 3v4M16 3v4",
+    more: true,
+  },
+  {
+    id: "wohnung",
+    label: "Schäden & Vermieter",
+    icon: "M14 6a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-2.5 2.5-3-3z",
+    more: true,
   },
   {
     id: "bus",
@@ -159,6 +180,11 @@ function Home({ userId }: { userId: string }) {
         {wg && me && tab === "aufgaben" && <Plan wg={wg} me={me} run={run} />}
         {wg && me && tab === "kasse" && <Money wg={wg} me={me} run={run} />}
         {wg && me && tab === "infos" && <Infos wg={wg} me={me} run={run} />}
+        {wg && tab === "einkauf" && <Shopping wg={wg} run={run} />}
+        {wg && me && tab === "kalender" && (
+          <Calendar wg={wg} me={me} run={run} />
+        )}
+        {wg && tab === "wohnung" && <Flat wg={wg} run={run} />}
         {wg && tab === "bus" && <Bus wg={wg} run={run} />}
         {wg && tab === "wetter" && <Weather wg={wg} />}
         {wg && me && tab === "konto" && <Account wg={wg} me={me} run={run} />}

@@ -815,6 +815,109 @@ nav a.desktop {
 .live {
   color: #0a6b3d;
 }
+/* --- Calendar and damages ----------------------------------------------------- */
+h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+.month button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 0;
+  background: var(--ground);
+}
+.month button.other {
+  font-weight: 400;
+  color: var(--muted);
+  background: none;
+}
+.month button[aria-current] {
+  outline: 2px solid var(--petrol);
+  outline-offset: -2px;
+}
+.month button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--yellow);
+}
+.month button:focus-visible {
+  outline: 3px solid #2f6fd0;
+}
+.month button span {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+}
+.mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.month .mark {
+  width: 8px;
+  height: 8px;
+}
+.mark.event {
+  background: var(--petrol);
+}
+.mark.away {
+  border-radius: 2px;
+  background: #7a3b69;
+}
+.mark.waste {
+  background: #7a5230;
+}
+.mark.duty {
+  border-radius: 2px;
+  background: var(--red);
+}
+.agenda {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
+  background: none;
+}
+.agenda small {
+  flex: none;
+  width: 60px;
+}
+.gap {
+  gap: 8px;
+}
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.photos > div {
+  display: flex;
+  flex-direction: column;
+}
+.photos img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.gap .buttons select {
+  width: auto;
+  max-width: 100%;
+}
+
 @media (min-width: 860px) {
   .app {
     display: grid;

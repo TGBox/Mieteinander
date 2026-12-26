@@ -41,6 +41,7 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 ## WG-Kasse
 
 - Wer das WG-Konto verwaltet, trägt den Kontostand ein und beantwortet Geldanfragen. Die App überweist nichts.
+- Wer auf der Einkaufsliste Dinge abhakt und den Betrag einträgt, legt damit einen Kauf an. Vorräte bleiben danach stehen und lassen sich wieder als leer markieren.
 - Ein Einkaufsvorschlag ist angenommen, sobald mehr als die Hälfte der Anwesenden dafür ist.
 
 ## Daten von außen

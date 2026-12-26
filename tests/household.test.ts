@@ -86,6 +86,10 @@ describe("rights", () => {
       "notices",
       "notice_settings",
       "push_devices",
+      "supplies",
+      "events",
+      "damages",
+      "landlord_news",
     ])
       expect((await stranger.collection(name).getList()).totalItems, name).toBe(
         0,
@@ -316,6 +320,86 @@ describe("proposals", () => {
     expect(
       (await alex.collection("proposals").getOne(proposal.id)).status,
     ).toBe("declined");
+  });
+});
+
+describe("everyday life", () => {
+  it("tells the others what ran out and turns a shopping trip into a purchase", async () => {
+    const supplies = alex.collection("supplies");
+    const milk = await supplies.create({ title: "Milch", keep: true });
+    const cake = await supplies.create({ title: "Torte", needed: true });
+    expect(await notices(kim, "supply_empty")).toHaveLength(1);
+    const empty = await supplies.update(milk.id, {
+      needed: true,
+      marked_by: id(kim),
+    });
+    expect(empty.marked_by).toBe(id(alex));
+    expect(await notices(kim, "supply_empty")).toHaveLength(2);
+    expect(await notices(alex, "supply_empty")).toHaveLength(0);
+
+    const trip = (amount: number) => {
+      const batch = robin.createBatch();
+      batch.collection("purchases").create({
+        title: "Einkauf: Milch, Torte",
+        amount,
+        bought_on: today,
+        status: "requested",
+      });
+      batch.collection("supplies").update(milk.id, { needed: false });
+      batch.collection("supplies").delete(cake.id);
+      return batch.send();
+    };
+    // Nothing changes unless everything works
+    expect(await status(trip(0))).toBe(400);
+    expect((await supplies.getOne(milk.id)).needed).toBe(true);
+    await trip(1580);
+    expect(await supplies.getFullList()).toMatchObject([
+      { title: "Milch", needed: false, marked_by: "" },
+    ]);
+  });
+
+  it("reminds everyone of events and lets only the author change them", async () => {
+    const tomorrow = addDays(today, 1);
+    const events = alex.collection("events");
+    const party = { title: "Spieleabend", kind: "party", from: tomorrow };
+    expect(await status(events.create({ ...party, until: today }))).toBe(400);
+    const event = await events.create({
+      ...party,
+      until: tomorrow,
+      time: "19:30",
+      created_by: id(kim),
+    });
+    expect(event.created_by).toBe(id(alex));
+    expect(
+      await status(kim.collection("events").update(event.id, { title: "x" })),
+    ).toBe(404);
+    expect(await notices(kim, "event_new")).toHaveLength(1);
+    await kim
+      .collection("landlord_news")
+      .create({ title: "Zählerablesung", day: tomorrow });
+    expect(await notices(alex, "landlord_new")).toHaveLength(1);
+    await cron("erinnerungen");
+    expect(
+      (await notices(alex, "event_soon")).map((n) => n.title).sort(),
+    ).toEqual(["Morgen: Spieleabend", "Morgen: Zählerablesung"]);
+  });
+
+  it("records when the landlord was told about a damage", async () => {
+    const damages = alex.collection("damages");
+    const damage = await damages.create({ title: "Heizung", status: "done" });
+    expect(damage).toMatchObject({ status: "open", reported_on: "" });
+    expect(
+      await damages.update(damage.id, { status: "reported" }),
+    ).toMatchObject({ reported_on: today });
+    expect(await notices(kim, "damage")).toHaveLength(2);
+  });
+
+  it("accepts the new switches", async () => {
+    const [settings] = await kim.collection("notice_settings").getFullList();
+    const off = ["supply_empty", "event_new", "event_soon", "damage"];
+    await kim.collection("notice_settings").update(settings!.id, { off });
+    await alex.collection("supplies").create({ title: "Salz", needed: true });
+    expect(await notices(kim, "supply_empty")).toHaveLength(2);
   });
 });
 

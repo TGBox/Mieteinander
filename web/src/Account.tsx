@@ -1,7 +1,8 @@
 import { type ChangeEvent, useEffect, useState } from "react";
 import { type Kind, KINDS } from "../../shared/notices";
-import { Hint, messageOf, pb, type User } from "./api";
+import { messageOf, pb, type User } from "./api";
 import { type Field, RecordForm } from "./forms";
+import { toPortrait } from "./image";
 import {
   disablePush,
   enablePush,
@@ -11,40 +12,6 @@ import {
 } from "./push";
 import { Avatar, Card, ColorPicker } from "./ui";
 import type { Run, Wg } from "./useWg";
-
-const PHOTO_SIZE = 512;
-
-/** Crops to a square and scales down. This also removes the location stored in photos. */
-async function toPortrait(file: File): Promise<Blob> {
-  const image = await createImageBitmap(file).catch(() => {
-    throw new Hint("Dieses Bildformat kann der Browser nicht lesen.");
-  });
-  const side = Math.min(image.width, image.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = PHOTO_SIZE;
-  const context = canvas.getContext("2d")!;
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, PHOTO_SIZE, PHOTO_SIZE);
-  context.drawImage(
-    image,
-    (image.width - side) / 2,
-    (image.height - side) / 2,
-    side,
-    side,
-    0,
-    0,
-    PHOTO_SIZE,
-    PHOTO_SIZE,
-  );
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) =>
-        blob ? resolve(blob) : reject(new Hint("Das Bild ist beschädigt.")),
-      "image/jpeg",
-      0.88,
-    ),
-  );
-}
 
 const PERSONAL: Field[] = [
   { name: "phone", label: "Handynummer", type: "tel", max: 40 },

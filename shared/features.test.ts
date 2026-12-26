@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { birthdayIn, monthPage } from "./calendar";
 import { readWasteCalendar } from "./ics";
 import { formatEuro, parseEuro, shareOf } from "./money";
 import { addMonths, dueDays, nextDue, type Payment } from "./payments";
@@ -74,6 +75,7 @@ describe("reminders", () => {
     payments: [],
     marks: [],
     tasks: [],
+    events: [],
     chores: [],
     ...changes,
   });
@@ -101,6 +103,14 @@ describe("reminders", () => {
     expect(at("2026-04-05", marks)).toEqual([]);
   });
 
+  it("announces events the evening before", () => {
+    const events = [
+      { id: "e", title: "Fest", time: "19:00", link: "kalender" },
+    ];
+    expect(keys({ events, hour: 17 })).toEqual([]);
+    expect(keys({ events })).toEqual(["soon:e:2026-03-05"]);
+  });
+
   it("only reminds the person in charge", () => {
     const tasks = [
       { id: "1", title: "Glas", assignee: "a", due_on: "2026-03-05" },
@@ -109,6 +119,22 @@ describe("reminders", () => {
     const chores = [{ id: "c", title: "Bad", assignee: "a" }];
     expect(keys({ tasks, chores })).toEqual(["task:1:2026-03-05"]);
     expect(keys({ chores, today: "2026-03-07" })).toEqual(["chore:c"]);
+  });
+});
+
+describe("calendar", () => {
+  it("shows whole weeks around a month", () => {
+    const page = monthPage("2027-01-01");
+    expect([page[0], page.at(-1), page.length]).toEqual([
+      "2026-12-28",
+      "2027-01-31",
+      35,
+    ]);
+    expect(monthPage("2027-02-01")).toHaveLength(28);
+  });
+  it("finds birthdays, also on 29 February", () => {
+    expect(birthdayIn("2000-02-29", "2027-05-01")).toBe("2027-02-28");
+    expect(birthdayIn("2000-02-29", "2028-05-01")).toBe("2028-02-29");
   });
 });
 

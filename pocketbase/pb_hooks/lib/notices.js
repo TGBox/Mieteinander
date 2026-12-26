@@ -46,6 +46,12 @@ function userIds(app) {
   return all(app, "users", "", "created,id").map((u) => u.id);
 }
 
+/** The same notice for everyone except whoever caused it */
+function tellOthers(e, notice) {
+  for (const user of userIds(e.app))
+    if (!e.auth || user !== e.auth.id) notify(e.app, { user, ...notice });
+}
+
 /** Everyone who is not away today */
 function present(app) {
   const today = shared.localToday();
@@ -62,6 +68,7 @@ function present(app) {
 function remind(app) {
   const now = new Date();
   const today = shared.localToday(now);
+  const tomorrow = { day: shared.addDays(today, 1) };
   const reminders = shared.dueReminders({
     today,
     hour: now.getHours(),
@@ -98,6 +105,20 @@ function remind(app) {
       assignee: t.get("assignee"),
       due_on: t.get("due_on"),
     })),
+    events: [
+      ...all(app, "events", "from = {:day}", "", tomorrow).map((r) => ({
+        id: r.id,
+        title: r.get("title"),
+        time: r.get("time"),
+        link: "kalender",
+      })),
+      ...all(app, "landlord_news", "day = {:day}", "", tomorrow).map((r) => ({
+        id: r.id,
+        title: r.get("title"),
+        time: "",
+        link: "wohnung",
+      })),
+    ],
     chores: all(app, "chore_runs", "done = false && week = {:week}", "", {
       week: shared.mondayOf(today),
     }).map((r) => ({
@@ -207,6 +228,7 @@ module.exports = {
   HOUSEHOLD,
   all,
   notify,
+  tellOthers,
   present,
   userIds,
   remind,

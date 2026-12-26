@@ -4,12 +4,15 @@ import {
   type Absence,
   type Activity,
   type Balance,
+  type CalendarEvent,
   type Chore,
   type ChoreRun,
   type Contact,
+  type Damage,
   type Fact,
   type Feed,
   type Household,
+  type LandlordNews,
   messageOf,
   type Notice,
   type NoticeSettings,
@@ -19,6 +22,7 @@ import {
   type Proposal,
   type Purchase,
   type Rent,
+  type Supply,
   type Task,
   type User,
   type Vote,
@@ -46,6 +50,10 @@ export type Wg = {
   proposals: Proposal[];
   votes: Vote[];
   feeds: Feed[];
+  supplies: Supply[];
+  events: CalendarEvent[];
+  damages: Damage[];
+  landlordNews: LandlordNews[];
 };
 
 const since = () => addDays(mondayOf(localToday()), -28);
@@ -103,6 +111,10 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   proposals: ["proposals", latest("proposals", 30)],
   votes: ["votes", latest("votes", 300)],
   feeds: ["feeds", all("feeds", "id")],
+  supplies: ["supplies", all("supplies")],
+  events: ["events", all("events", "from")],
+  damages: ["damages", all("damages", "-created")],
+  landlordNews: ["landlord_news", all("landlord_news", "-created")],
 };
 const KEYS = Object.keys(SOURCES) as (keyof Wg)[];
 

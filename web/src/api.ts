@@ -120,6 +120,39 @@ export type Feed = RecordModel & {
   fetched: string;
 };
 
+export type Supply = RecordModel & {
+  title: string;
+  note: string;
+  keep: boolean;
+  needed: boolean;
+  marked_by: string;
+};
+export type CalendarEvent = RecordModel & {
+  title: string;
+  kind: "visit" | "party" | "quiet" | "other";
+  from: Day;
+  until: Day;
+  time: string;
+  note: string;
+  created_by: string;
+};
+export type Damage = RecordModel & {
+  title: string;
+  description: string;
+  status: "open" | "reported" | "repair" | "done";
+  reported_on: Day | "";
+  photos: string[];
+  created_by: string;
+  created: string;
+};
+export type LandlordNews = RecordModel & {
+  title: string;
+  text: string;
+  day: Day | "";
+  created_by: string;
+  created: string;
+};
+
 /** The only record in "household", created by the migration */
 export const HOUSEHOLD = "unserewohnung00";
 
@@ -138,7 +171,7 @@ export function messageOf(error: unknown): string {
   if (error.status === 403)
     return error.response.message || "Das darfst du nicht.";
   const fields = Object.keys(error.response.data ?? {});
-  if (fields.includes("avatar"))
+  if (fields.includes("avatar") || fields.includes("photos"))
     return "Das Bild ist zu groß oder hat ein unbekanntes Format.";
   if (fields.includes("email"))
     return "Diese E-Mail ist ungültig oder schon vergeben.";

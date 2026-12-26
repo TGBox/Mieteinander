@@ -27,6 +27,8 @@ export type ReminderInput = {
   payments: Payment[];
   marks: Mark[];
   tasks: { id: string; title: string; assignee: string; due_on: Day | "" }[];
+  /** Everything that starts tomorrow */
+  events: { id: string; title: string; time: string; link: string }[];
   /** Open chores of the current week */
   chores: { id: string; title: string; assignee: string }[];
 };
@@ -100,6 +102,15 @@ export function dueReminders(input: ReminderInput): Notice[] {
         });
       }
     }
+
+    for (const event of input.events)
+      add({
+        kind: "event_soon",
+        key: `soon:${event.id}:${tomorrow}`,
+        title: `Morgen: ${event.title}`,
+        body: event.time ? `Um ${event.time} Uhr` : "",
+        link: event.link,
+      });
 
     for (const task of input.tasks)
       if (task.assignee === person.id && task.due_on === tomorrow)

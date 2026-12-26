@@ -171,6 +171,7 @@ export function RecordCard<T extends RecordModel>({
   collection,
   rows,
   fields,
+  editFields,
   defaults,
   users,
   run,
@@ -184,6 +185,8 @@ export function RecordCard<T extends RecordModel>({
   collection: string;
   rows: T[];
   fields: Field[];
+  /** If an existing entry has other fields than a new one */
+  editFields?: (row: T) => Field[];
   defaults?: Values;
   users?: User[];
   run: Run;
@@ -211,7 +214,7 @@ export function RecordCard<T extends RecordModel>({
         editing === row.id ? (
           <div key={row.id}>
             <RecordForm
-              fields={fields}
+              fields={editFields?.(row) ?? fields}
               initial={row}
               users={users}
               onSave={save(row.id)}
