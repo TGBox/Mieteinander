@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+pb_data/
+pocketbase/pb_hooks/lib/planner.js
 
 npm-debug.log*
 yarn-debug.log*

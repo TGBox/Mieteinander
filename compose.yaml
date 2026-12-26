@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+      WG_INVITE_CODE: ${WG_INVITE_CODE:?Bitte in der Datei .env setzen}
+    ports:
+      # Reachable from this computer only. Phone access follows in stage 2.
+      - "127.0.0.1:8091:8090"
+    volumes:
+      - wg-data:/data
+
+volumes:
+  wg-data:
