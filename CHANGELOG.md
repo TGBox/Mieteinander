@@ -1,8 +1,12 @@
 # Changelog
 
+## SemVer v0.4.0
+
+- 2026-12-26 (6edd416): feat: add profile pictures, notification settings, infos, shared account, bus and weather views
+
 ## SemVer v0.3.0
 
-- 2026-12-26 (9d62944): feat: add reminders, push messages, household data, shared account, bus and weather to the server
+- 2026-12-26 (1939a9f): feat: add reminders, push messages, household data, shared account, bus and weather to the server
 
 ## SemVer v0.2.0
 

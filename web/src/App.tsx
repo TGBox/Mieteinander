@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react";
 import { localToday } from "../../shared/dates";
 import { pb } from "./api";
+import { Account } from "./Account";
 import { Auth } from "./Auth";
+import { Bus } from "./Bus";
+import { Infos } from "./Infos";
+import { Money } from "./Money";
+import { Notices } from "./Notices";
 import { People } from "./People";
 import { Plan } from "./Plan";
 import { Today } from "./Today";
 import { Avatar, longDay } from "./ui";
 import { useWg } from "./useWg";
+import { Weather } from "./Weather";
 
 const TABS = [
   { id: "heute", label: "Heute", icon: "M4 11l8-7 8 7v9h-5v-6H9v6H4z" },
@@ -16,15 +22,70 @@ const TABS = [
     icon: "M4 6l2 2 3-3M12 7h8M4 13l2 2 3-3M12 14h8M12 20h8M5 20h2",
   },
   {
+    id: "kasse",
+    label: "Kasse",
+    icon: "M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7l11-4v4M16 13.5h1",
+  },
+  {
+    id: "infos",
+    label: "Infos",
+    icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v5M12 7.5v.5",
+  },
+  {
+    id: "bus",
+    label: "Bus",
+    icon: "M5 5h14v12H5zM5 11h14M8 17v3M16 17v3M8 14h.5M15.5 14h.5",
+    more: true,
+  },
+  {
+    id: "wetter",
+    label: "Wetter",
+    icon: "M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.6 3.6 0 0 0 1 7",
+    more: true,
+  },
+  {
     id: "wg",
     label: "Unsere WG",
     icon: "M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2 20c0-4 3-6 6-6s6 2 6 6M16 11a3 3 0 1 0 0-6M17 14c3 0 5 2 5 6",
+    more: true,
+  },
+  { id: "konto", label: "Dein Konto", icon: "", hidden: true },
+  { id: "mitteilungen", label: "Mitteilungen", icon: "", hidden: true },
+  // Only on phones, where not everything fits into the bar
+  {
+    id: "mehr",
+    label: "Mehr",
+    icon: "M5 12h.5M12 12h.5M19 12h.5",
+    phone: true,
   },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
 const tabFromUrl = (): Tab =>
   TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? "heute";
+
+const Icon = ({ path }: { path: string }) => (
+  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
+    <path d={path} />
+  </svg>
+);
+
+function More() {
+  return (
+    <div className="card more">
+      {TABS.filter((t) => "more" in t).map((t) => (
+        <a key={t.id} href={`#${t.id}`}>
+          <Icon path={t.icon} />
+          {t.label}
+        </a>
+      ))}
+      <a href="#konto">
+        <Icon path="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 4-6 8-6s8 2 8 6" />
+        Dein Konto
+      </a>
+    </div>
+  );
+}
 
 function Home({ userId }: { userId: string }) {
   const { wg, error, clearError, run } = useWg();
@@ -40,6 +101,8 @@ function Home({ userId }: { userId: string }) {
   }, []);
 
   const me = wg?.users.find((u) => u.id === userId);
+  const unread = wg?.notices.filter((n) => !n.read).length ?? 0;
+  const isMore = TABS.some((t) => t.id === tab && "more" in t);
   const title =
     tab === "heute"
       ? `Hallo ${me?.name ?? ""}`
@@ -49,15 +112,16 @@ function Home({ userId }: { userId: string }) {
     <div className="app">
       <nav aria-label="Bereiche">
         <p className="brand">Mieteinander</p>
-        {TABS.map((t) => (
+        {TABS.filter((t) => !("hidden" in t)).map((t) => (
           <a
             key={t.id}
             href={`#${t.id}`}
-            aria-current={tab === t.id ? "page" : undefined}
+            className={"more" in t ? "desktop" : "phone" in t ? "phone" : ""}
+            aria-current={
+              tab === t.id || (t.id === "mehr" && isMore) ? "page" : undefined
+            }
           >
-            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
-              <path d={t.icon} />
-            </svg>
+            <Icon path={t.icon} />
             {t.label}
           </a>
         ))}
@@ -69,12 +133,17 @@ function Home({ userId }: { userId: string }) {
             <h1>{title}</h1>
           </div>
           <div className="account">
-            {tab === "wg" && (
-              <button className="link" onClick={() => pb.authStore.clear()}>
-                Abmelden
-              </button>
-            )}
-            <Avatar user={me} large />
+            <a
+              className="bell"
+              href="#mitteilungen"
+              aria-label={`Mitteilungen, ${unread} ungelesen`}
+            >
+              <Icon path="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />
+              {unread > 0 && <span aria-hidden="true">{unread}</span>}
+            </a>
+            <a className="me" href="#konto" aria-label="Dein Konto">
+              <Avatar user={me} size="large" />
+            </a>
           </div>
         </header>
         {error && (
@@ -88,6 +157,13 @@ function Home({ userId }: { userId: string }) {
         {!wg && !error && <p className="muted">Lädt …</p>}
         {wg && me && tab === "heute" && <Today wg={wg} me={me} run={run} />}
         {wg && me && tab === "aufgaben" && <Plan wg={wg} me={me} run={run} />}
+        {wg && me && tab === "kasse" && <Money wg={wg} me={me} run={run} />}
+        {wg && me && tab === "infos" && <Infos wg={wg} me={me} run={run} />}
+        {wg && tab === "bus" && <Bus wg={wg} run={run} />}
+        {wg && tab === "wetter" && <Weather wg={wg} />}
+        {wg && me && tab === "konto" && <Account wg={wg} me={me} run={run} />}
+        {wg && tab === "mitteilungen" && <Notices wg={wg} run={run} />}
+        {tab === "mehr" && <More />}
         {wg && me && tab === "wg" && <People wg={wg} run={run} />}
       </main>
     </div>

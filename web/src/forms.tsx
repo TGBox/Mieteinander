@@ -1,0 +1,256 @@
+import { type FormEvent, type ReactNode, useState } from "react";
+import type { RecordModel } from "pocketbase";
+import { formatEuro, parseEuro } from "../../shared/money";
+import { pb, type User } from "./api";
+import { Card, DeleteButton } from "./ui";
+import type { Run } from "./useWg";
+
+type Values = Record<string, unknown>;
+export type Field = {
+  name: string;
+  label: string;
+  type?:
+    "text" | "tel" | "date" | "area" | "euro" | "check" | "people" | "pick";
+  required?: boolean;
+  max?: number;
+  placeholder?: string;
+  /** For "pick": value and label. Values are saved as numbers. */
+  options?: [number, string][];
+};
+
+const euroInput = (cents: unknown) =>
+  typeof cents === "number" && cents ? formatEuro(cents).replace(" €", "") : "";
+
+function Input({
+  field,
+  value,
+  users,
+}: {
+  field: Field;
+  value: unknown;
+  users: User[];
+}) {
+  const { name, label, required, placeholder, max, type = "text" } = field;
+  if (type === "check")
+    return (
+      <label className="tick">
+        <input type="checkbox" name={name} defaultChecked={value === true} />
+        {label}
+      </label>
+    );
+  if (type === "people") {
+    const chosen = Array.isArray(value) ? value : [];
+    return (
+      <fieldset className="ticks">
+        <legend>{label}</legend>
+        {users.map((u) => (
+          <label className="tick" key={u.id}>
+            <input
+              type="checkbox"
+              name={name}
+              value={u.id}
+              defaultChecked={chosen.length === 0 || chosen.includes(u.id)}
+            />
+            {u.name}
+          </label>
+        ))}
+      </fieldset>
+    );
+  }
+  const common = { name, required, placeholder, maxLength: max };
+  return (
+    <label>
+      {label}
+      {type === "area" ? (
+        <textarea {...common} rows={3} defaultValue={String(value ?? "")} />
+      ) : type === "pick" ? (
+        <select name={name} defaultValue={String(value ?? "")}>
+          {field.options!.map(([v, text]) => (
+            <option key={v} value={v}>
+              {text}
+            </option>
+          ))}
+        </select>
+      ) : type === "euro" ? (
+        <input
+          {...common}
+          inputMode="decimal"
+          placeholder={placeholder ?? "z. B. 12,50"}
+          defaultValue={euroInput(value)}
+        />
+      ) : (
+        <input {...common} type={type} defaultValue={String(value ?? "")} />
+      )}
+    </label>
+  );
+}
+
+/** Reads the form. Returns a message instead if an amount cannot be understood. */
+function read(form: FormData, fields: Field[], users: User[]): Values | string {
+  const values: Values = {};
+  for (const { name, type, label, required } of fields) {
+    const text = String(form.get(name) ?? "").trim();
+    if (type === "check") values[name] = form.has(name);
+    else if (type === "pick") values[name] = Number(text);
+    else if (type === "people") {
+      const people = form.getAll(name);
+      // Empty means everyone, so that people who move in later are included
+      values[name] = people.length === users.length ? [] : people;
+    } else if (type === "euro") {
+      const cents = text ? parseEuro(text) : 0;
+      if (cents === null || (required && cents <= 0) || cents < 0)
+        return `${label}: Bitte einen Betrag wie 12,50 eingeben.`;
+      values[name] = cents;
+    } else values[name] = text;
+  }
+  return values;
+}
+
+export function RecordForm({
+  fields,
+  initial = {},
+  users = [],
+  submit = "Speichern",
+  className = "inset",
+  onSave,
+  onCancel,
+}: {
+  fields: Field[];
+  initial?: Values;
+  users?: User[];
+  submit?: string;
+  className?: string;
+  onSave: (values: Values) => Promise<boolean>;
+  onCancel?: () => void;
+}) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = read(new FormData(form), fields, users);
+    if (typeof values === "string") return setError(values);
+    setError("");
+    setBusy(true);
+    const saved = await onSave(values);
+    setBusy(false);
+    if (saved) form.reset();
+  }
+  return (
+    <form className={className} onSubmit={save}>
+      {fields.map((field) => (
+        <Input
+          key={field.name}
+          field={field}
+          value={initial[field.name]}
+          users={users}
+        />
+      ))}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <div className="buttons">
+        <button className="primary" disabled={busy}>
+          {submit}
+        </button>
+        {onCancel && (
+          <button type="button" className="link" onClick={onCancel}>
+            Abbrechen
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** A card whose entries can be added, changed and deleted by everyone. */
+export function RecordCard<T extends RecordModel>({
+  title,
+  collection,
+  rows,
+  fields,
+  defaults,
+  users,
+  run,
+  nameOf,
+  render,
+  add,
+  empty,
+  children,
+}: {
+  title: string;
+  collection: string;
+  rows: T[];
+  fields: Field[];
+  defaults?: Values;
+  users?: User[];
+  run: Run;
+  nameOf: (row: T) => string;
+  render: (row: T) => ReactNode;
+  add: string;
+  empty: string;
+  children?: ReactNode;
+}) {
+  const [editing, setEditing] = useState("");
+  const close = () => setEditing("");
+  const save = (id: string) => async (values: Values) => {
+    const saved = await run(() =>
+      id === "new"
+        ? pb.collection(collection).create(values)
+        : pb.collection(collection).update(id, values),
+    );
+    if (saved) close();
+    return saved;
+  };
+  return (
+    <Card title={title}>
+      {rows.length === 0 && <p className="muted">{empty}</p>}
+      {rows.map((row) =>
+        editing === row.id ? (
+          <div key={row.id}>
+            <RecordForm
+              fields={fields}
+              initial={row}
+              users={users}
+              onSave={save(row.id)}
+              onCancel={close}
+            />
+            <DeleteButton
+              what={nameOf(row)}
+              onDelete={() =>
+                run(() => pb.collection(collection).delete(row.id))
+              }
+            />
+          </div>
+        ) : (
+          <div className="row" key={row.id}>
+            {render(row)}
+            <button
+              className="link"
+              aria-label={`${nameOf(row)} ändern`}
+              onClick={() => setEditing(row.id)}
+            >
+              Ändern
+            </button>
+          </div>
+        ),
+      )}
+      {children}
+      {editing === "new" ? (
+        <RecordForm
+          fields={fields}
+          initial={defaults}
+          users={users}
+          onSave={save("new")}
+          onCancel={close}
+        />
+      ) : (
+        <button className="secondary" onClick={() => setEditing("new")}>
+          {add}
+        </button>
+      )}
+    </Card>
+  );
+}

@@ -1,14 +1,6 @@
 import { type FormEvent, useState } from "react";
-import { type Color, messageOf, pb } from "./api";
-
-const COLORS: [Color, string][] = [
-  ["petrol", "Petrol"],
-  ["apricot", "Apricot"],
-  ["indigo", "Indigo"],
-  ["mint", "Mint"],
-  ["brick", "Ziegel"],
-  ["plum", "Pflaume"],
-];
+import { messageOf, pb } from "./api";
+import { ColorPicker } from "./ui";
 
 export function Auth() {
   const [isNew, setIsNew] = useState(false);
@@ -77,21 +69,7 @@ export function Auth() {
           </label>
           {isNew && (
             <>
-              <fieldset className="colors">
-                <legend>Deine Farbe</legend>
-                {COLORS.map(([value, label], i) => (
-                  <label key={value}>
-                    <input
-                      type="radio"
-                      name="color"
-                      value={value}
-                      defaultChecked={i === 0}
-                      aria-label={label}
-                    />
-                    <span aria-hidden="true" className={`avatar ${value}`} />
-                  </label>
-                ))}
-              </fieldset>
+              <ColorPicker />
               <label>
                 Einladungscode
                 <input name="inviteCode" required autoComplete="off" />

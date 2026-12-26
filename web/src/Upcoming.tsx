@@ -1,0 +1,72 @@
+import { addDays, localToday } from "../../shared/dates";
+import { formatEuro } from "../../shared/money";
+import { wasteLabel } from "../../shared/notices";
+import { concerns, nextDue } from "../../shared/payments";
+import type { User } from "./api";
+import { Card, shortDay } from "./ui";
+import type { Wg } from "./useWg";
+
+/** What needs attention in the next days. Hidden when there is nothing. */
+export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
+  const today = localToday();
+  const tomorrow = addDays(today, 1);
+  const items: { key: string; tab: string; title: string; info: string }[] = [];
+
+  for (const w of wg.waste)
+    if (w.date <= addDays(today, 2))
+      items.push({
+        key: w.id,
+        tab: "infos",
+        title: wasteLabel(w.kind),
+        info:
+          w.date === today
+            ? "wird heute abgeholt"
+            : w.date === tomorrow
+              ? "wird morgen abgeholt, heute Abend rausstellen"
+              : "wird übermorgen abgeholt",
+      });
+  for (const p of wg.payments) {
+    const due = concerns(p, me.id) && nextDue(p, me.id, wg.marks, today);
+    if (due && due <= addDays(today, Math.max(p.remind_days, 1)))
+      items.push({
+        key: p.id,
+        tab: "infos",
+        title: `${p.title}${p.amount ? `, ${formatEuro(p.amount)}` : ""}`,
+        info: `fällig am ${shortDay(due)}`,
+      });
+  }
+  for (const p of wg.proposals)
+    if (
+      p.status === "open" &&
+      !wg.votes.some((v) => v.proposal === p.id && v.user === me.id)
+    )
+      items.push({
+        key: p.id,
+        tab: "kasse",
+        title: p.title,
+        info: "Deine Stimme fehlt noch",
+      });
+  if (wg.household[0]?.bank_manager === me.id)
+    for (const p of wg.purchases)
+      if (p.status === "requested")
+        items.push({
+          key: p.id,
+          tab: "kasse",
+          title: `${formatEuro(p.amount)} für ${p.title}`,
+          info: `${wg.users.find((u) => u.id === p.buyer)?.name ?? "Jemand"} wartet auf das Geld`,
+        });
+
+  if (items.length === 0) return null;
+  return (
+    <Card title="Steht an">
+      {items.map((i) => (
+        <a className="notice" key={i.key} href={`#${i.tab}`}>
+          <span className="grow">
+            <b>{i.title}</b>
+            <small>{i.info}</small>
+          </span>
+        </a>
+      ))}
+    </Card>
+  );
+}

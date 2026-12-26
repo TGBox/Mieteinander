@@ -52,9 +52,13 @@ small {
   outline-offset: 2px;
 }
 
+a {
+  color: var(--petrol);
+}
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
   min-height: 44px;
@@ -94,7 +98,8 @@ button:disabled {
   text-underline-offset: 3px;
 }
 input,
-select {
+select,
+textarea {
   width: 100%;
   min-width: 0;
   padding: 0 12px;
@@ -111,7 +116,8 @@ label {
   min-width: 0;
 }
 label > input,
-label > select {
+label > select,
+label > textarea {
   font-weight: 400;
 }
 form {
@@ -373,6 +379,14 @@ nav svg {
   width: 42px;
   height: 42px;
 }
+.avatar.huge {
+  width: 88px;
+  height: 88px;
+  font-size: 34px;
+}
+img.avatar {
+  object-fit: cover;
+}
 .petrol {
   --c: #0b5a5e;
   --t: #fff;
@@ -509,6 +523,312 @@ nav svg {
   outline-color: #2f6fd0;
 }
 
+/* --- Forms and small parts ------------------------------------------------ */
+textarea {
+  padding: 10px 12px;
+  resize: vertical;
+}
+.danger {
+  color: var(--red);
+}
+.link.small {
+  min-height: 24px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.hidden,
+.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+}
+.file {
+  position: relative;
+  align-self: flex-start;
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.file:focus-within {
+  outline: 3px solid #2f6fd0;
+  outline-offset: 2px;
+}
+.card > .secondary,
+.card > .primary {
+  align-self: flex-start;
+}
+.tick {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.tick input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--petrol);
+}
+.tick.strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.ticks legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+div.inset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--ground);
+}
+.stack {
+  flex-direction: column;
+  align-items: flex-start;
+}
+summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--petrol);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+}
+dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.lines {
+  white-space: pre-line;
+}
+.row.top {
+  align-items: flex-start;
+}
+.address {
+  font-size: 17px;
+  font-weight: 600;
+}
+.tag {
+  margin-left: 8px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: var(--yellow);
+}
+
+/* --- Header and phone menu ------------------------------------------------- */
+.me {
+  border-radius: 50%;
+}
+.bell {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.bell svg,
+.more svg,
+.weather svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.weather svg {
+  flex: none;
+  stroke-width: 1.5;
+}
+.bell span {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  color: #fff;
+  background: var(--red);
+}
+nav a.desktop {
+  display: none;
+}
+.more a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.notice.unread {
+  padding-left: 10px;
+  border-left: 4px solid var(--yellow);
+}
+
+/* --- Money, waste, bus and weather ------------------------------------------- */
+.money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.split {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.bar {
+  height: 6px;
+  margin: 4px 0;
+  border-radius: 3px;
+  background: var(--ground);
+}
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--petrol);
+}
+.balance {
+  display: flex;
+  flex-direction: column;
+}
+.balance strong {
+  font-family: "Bricolage Grotesque Variable", sans-serif;
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.entry {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.buttons {
+  flex-wrap: wrap;
+}
+.after {
+  padding-left: 46px;
+}
+.after:not(:empty) {
+  padding-top: 8px;
+}
+.after:empty,
+[role="status"]:empty {
+  display: none;
+}
+.bin {
+  flex: none;
+  width: 14px;
+  height: 34px;
+  border-radius: 4px;
+}
+.bin.rest {
+  background: #4a4f52;
+}
+.bin.bio {
+  background: #7a5230;
+}
+.bin.paper {
+  background: #2f6fd0;
+}
+.bin.yellow {
+  background: var(--yellow);
+}
+.qr {
+  width: 200px;
+  align-self: center;
+}
+.qr svg {
+  display: block;
+  width: 100%;
+}
+.line {
+  flex: none;
+  min-width: 44px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-weight: 700;
+  text-align: center;
+  color: #fff;
+  background: var(--ink);
+}
+.departure strong,
+.weather strong {
+  flex: none;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.live {
+  color: #0a6b3d;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 20px;
+}
+.foot select {
+  width: 130px;
+}
+.foot p {
+  flex: 1;
+  min-width: 220px;
+}
+
 @media (min-width: 860px) {
   .app {
     display: grid;
@@ -540,6 +860,15 @@ nav svg {
     gap: 12px;
     font-size: 15px;
     color: #e3ebee;
+  }
+  nav a.desktop {
+    display: flex;
+  }
+  nav a.phone {
+    display: none;
+  }
+  .card.wide {
+    grid-column: 1 / -1;
   }
   main {
     padding: 32px 36px 40px;
