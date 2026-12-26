@@ -1,0 +1,43 @@
+{
+  "name": "mieteinander",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Ein WG Server.",
+  "author": "Daniel Rösch <daniel.roesch91@gmail.com>",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run build:planner && tsc --noEmit && vite build",
+    "build:planner": "vite build --config vite.planner.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run shared",
+    "test:server": "npm run build:planner && vitest run tests",
+    "format": "prettier --write .",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
+    "@fontsource-variable/inter": "^6.0.0",
+    "pocketbase": "^0.29.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eventsource": "^5.1.7",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

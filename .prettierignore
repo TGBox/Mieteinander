@@ -1,0 +1,7 @@
+.agents/
+.github/
+AGENTS.md
+CHANGELOG.md
+package-lock.json
+dist/
+pocketbase/pb_hooks/lib/planner.js

@@ -1,0 +1,129 @@
+/// <reference path="../pb_data/types.d.ts" />
+// PocketBase runs every handler in isolation, hence the require() in each of them.
+
+// Accounts require the invite code
+onRecordCreateRequest((e) => {
+  const expected = $os.getenv("WG_INVITE_CODE");
+  const given = String(e.requestInfo().body["inviteCode"] || "").trim();
+  if (!e.hasSuperuserAuth()) {
+    if (expected.length < 8)
+      throw new ForbiddenError(
+        "Auf dem Server ist kein Einladungscode mit mindestens 8 Zeichen gesetzt.",
+      );
+    if (!$security.equal(given, expected))
+      throw new ForbiddenError("Der Einladungscode stimmt nicht.");
+  }
+  e.next();
+}, "users");
+
+onRecordCreateRequest((e) => {
+  const wg = require(`${__hooks}/lib/wg.js`);
+  wg.checkAbsence(e.record);
+  e.next();
+  wg.log(
+    e,
+    `${wg.nameOf(e.app, e.record.get("user"))} ist ${wg.period(e.record)} weg.`,
+  );
+}, "absences");
+
+onRecordUpdateRequest((e) => {
+  const wg = require(`${__hooks}/lib/wg.js`);
+  e.record.set("user", e.record.original().get("user"));
+  wg.checkAbsence(e.record);
+  e.next();
+  wg.log(
+    e,
+    `${wg.nameOf(e.app, e.record.get("user"))} ist ${wg.period(e.record)} weg.`,
+  );
+}, "absences");
+
+onRecordDeleteRequest((e) => {
+  const wg = require(`${__hooks}/lib/wg.js`);
+  const name = wg.nameOf(e.app, e.record.get("user"));
+  e.next();
+  wg.log(e, `Die Abwesenheit von ${name} wurde gelöscht.`);
+}, "absences");
+
+onRecordUpdateRequest((e) => {
+  const wg = require(`${__hooks}/lib/wg.js`);
+  const before = e.record.original();
+  e.record.set("chore", before.get("chore"));
+  e.record.set("week", before.get("week"));
+  const swapped = e.record.get("assignee") !== before.get("assignee");
+  e.record.set("manual", swapped ? true : before.get("manual"));
+  const done = wg.stampDone(e);
+  e.next();
+  const title = e.app
+    .findRecordById("chores", e.record.get("chore"))
+    .get("title");
+  if (swapped)
+    wg.log(
+      e,
+      `${title} übernimmt jetzt ${wg.nameOf(e.app, e.record.get("assignee"))}.`,
+    );
+  if (done !== null)
+    wg.log(e, done ? `${title} ist geputzt.` : `${title} ist wieder offen.`);
+}, "chore_runs");
+
+onRecordCreateRequest((e) => {
+  const wg = require(`${__hooks}/lib/wg.js`);
+  e.record.set("created_by", e.auth ? e.auth.id : "");
+  e.record.set("done", false);
+  e.record.set("done_at", "");
+  e.record.set("done_by", "");
+  e.next();
+  wg.log(
+    e,
+    `Neue Aufgabe für ${wg.nameOf(e.app, e.record.get("assignee"))}: ${e.record.get("title")}`,
+  );
+}, "tasks");
+
+onRecordUpdateRequest((e) => {
+  const wg = require(`${__hooks}/lib/wg.js`);
+  e.record.set("created_by", e.record.original().get("created_by"));
+  const done = wg.stampDone(e);
+  e.next();
+  if (done !== null)
+    wg.log(
+      e,
+      `${e.record.get("title")} ist ${done ? "erledigt" : "wieder offen"}.`,
+    );
+}, "tasks");
+
+// Replan whenever people, rooms or absences change
+onRecordAfterCreateSuccess(
+  (e) => {
+    e.next();
+    require(`${__hooks}/lib/wg.js`).replan(e.app, true);
+  },
+  "users",
+  "chores",
+);
+
+onRecordAfterUpdateSuccess(
+  (e) => {
+    e.next();
+    require(`${__hooks}/lib/wg.js`).replan(e.app, false);
+  },
+  "chores",
+  "absences",
+);
+
+onRecordAfterCreateSuccess((e) => {
+  e.next();
+  require(`${__hooks}/lib/wg.js`).replan(e.app, false);
+}, "absences");
+
+onRecordAfterDeleteSuccess(
+  (e) => {
+    e.next();
+    require(`${__hooks}/lib/wg.js`).replan(e.app, false);
+  },
+  "absences",
+  "users",
+);
+
+// Check every minute whether a new week has started, so the plan is right soon after a restart.
+cronAdd("putzplan", "* * * * *", () => {
+  require(`${__hooks}/lib/wg.js`).replan($app, false);
+});
