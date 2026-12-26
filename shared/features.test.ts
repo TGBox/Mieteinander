@@ -176,22 +176,22 @@ describe("outside", () => {
     const planned = "2026-12-26T21:39:00+01:00";
     const actual = "2026-12-26T21:42:00+01:00";
     const departure = {
-      RouteName: "4",
-      DepartureDirectionText: "Wiblingen",
+      RouteName: "2",
+      DepartureDirectionText: "Kuhberg",
       PlatformName: "A",
       DepartureTimeScheduled: planned,
     };
     const stop = toStop({
       StopPassage: {
-        StopNumber: 1058,
-        StopName: "Ostplatz",
+        StopNumber: 1240,
+        StopName: "Universität Süd",
         DepartureData: [
           { ...departure, VehicleNumber: 635, DepartureTimeActual: actual },
           { ...departure, VehicleNumber: null, DepartureTimeActual: null },
         ],
       },
     });
-    expect(stop.name).toBe("Ostplatz");
+    expect(stop.name).toBe("Universität Süd");
     expect(stop.departures.map((d) => [d.live, d.at])).toEqual([
       [true, actual],
       [false, planned],

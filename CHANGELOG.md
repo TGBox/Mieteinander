@@ -2,7 +2,8 @@
 
 ## SemVer v0.5.0
 
-- 2026-12-26 (0a02e44): feat: read departures from the SWU API and let the household choose its stops
+- 2026-12-26 (eaea919): test: use a neutral stop in the departure test
+- 2026-12-26 (ef95fe0): feat: read departures from the SWU API and let the household choose its stops
 
 ## SemVer v0.4.0
 
