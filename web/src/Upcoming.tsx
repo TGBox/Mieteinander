@@ -25,6 +25,14 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
               ? "wird morgen abgeholt, heute Abend rausstellen"
               : "wird übermorgen abgeholt",
       });
+  for (const r of wg.routines)
+    if (r.next_on <= today && (!r.assignee || r.assignee === me.id))
+      items.push({
+        key: r.id,
+        tab: "aufgaben",
+        title: r.title,
+        info: r.assignee ? "bist du wieder dran" : "ist wieder dran",
+      });
   const missing = wg.supplies.filter((s) => s.needed);
   if (missing.length > 0)
     items.push({
@@ -67,6 +75,17 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
         info: `fällig am ${shortDay(due)}`,
       });
   }
+  for (const p of wg.polls)
+    if (
+      !p.closed &&
+      !wg.pollVotes.some((v) => v.poll === p.id && v.user === me.id)
+    )
+      items.push({
+        key: p.id,
+        tab: "pinnwand",
+        title: p.title,
+        info: "Umfrage, deine Antwort fehlt noch",
+      });
   for (const p of wg.proposals)
     if (
       p.status === "open" &&

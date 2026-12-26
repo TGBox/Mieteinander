@@ -27,6 +27,8 @@ export type Field = {
   placeholder?: string;
   /** Value and label. "pick" saves numbers, "choice" saves text. */
   options?: [number | string, string][];
+  /** What "user" shows if nobody is chosen */
+  empty?: string;
 };
 
 const euroInput = (cents: unknown) =>
@@ -88,7 +90,7 @@ function Input({
           required={required}
           defaultValue={String(value ?? "")}
         >
-          <option value="">Niemand aus der WG</option>
+          <option value="">{field.empty ?? "Niemand aus der WG"}</option>
           {users.map((u) => (
             <option key={u.id} value={u.id}>
               {u.name}

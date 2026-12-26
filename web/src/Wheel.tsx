@@ -1,4 +1,5 @@
 import type { User } from "./api";
+import { tintOf } from "./Colors";
 
 const C = 130;
 const point = (radius: number, angle: number) =>
@@ -32,6 +33,7 @@ export function Wheel({
           <g key={`${room}-${user?.id ?? i}`}>
             <path
               className={`wedge ${user?.color ?? "none"}`}
+              style={tintOf(user)}
               d={`M${C} ${C}L${point(84, from)}A84 84 0 ${step > Math.PI ? 1 : 0} 1 ${point(84, to)}Z`}
             />
             <path
@@ -44,7 +46,12 @@ export function Wheel({
                 {short(room)}
               </textPath>
             </text>
-            <text className={`who ${user?.color ?? "none"}`} x={x} y={y}>
+            <text
+              className={`who ${user?.color ?? "none"}`}
+              style={tintOf(user)}
+              x={x}
+              y={y}
+            >
               {short(user?.name ?? "–")}
             </text>
           </g>

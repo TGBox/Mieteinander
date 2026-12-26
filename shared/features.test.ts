@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { birthdayIn, monthPage } from "./calendar";
 import { parseReading, usage } from "./meters";
+import { toCalendar } from "./feed";
+import { search } from "./search";
+import { lastMonths, streak, sumBy } from "./stats";
 import { readWasteCalendar } from "./ics";
 import { formatEuro, parseEuro, shareOf } from "./money";
 import { addMonths, dueDays, nextDue, type Payment } from "./payments";
@@ -77,6 +80,7 @@ describe("reminders", () => {
     marks: [],
     tasks: [],
     events: [],
+    routines: [],
     deadlines: [],
     loans: [],
     laundry: [],
@@ -124,6 +128,15 @@ describe("reminders", () => {
     expect(at("2026-04-03")).toEqual(["deadline:d:2026-04-03:before"]);
     expect(at("2026-03-05")).toEqual(["deadline:d:2026-03-05:last"]);
     expect(at("2026-03-03")).toEqual([]);
+  });
+
+  it("reminds of regular tasks when due and once more when late", () => {
+    const next = (next_on: string, assignee = "a") =>
+      keys({ routines: [{ id: "r", title: "Filter", assignee, next_on }] });
+    expect(next("2026-03-05")).toEqual([]);
+    expect(next("2026-03-04")).toEqual(["routine:r:2026-03-04:due"]);
+    expect(next("2026-03-01")).toEqual(["routine:r:2026-03-01:late"]);
+    expect(next("2026-03-04", "b")).toEqual([]);
   });
 
   it("reminds of laundry at any hour, but not forever", () => {
@@ -185,6 +198,95 @@ describe("meters", () => {
       { from: "2026-02-10", until: "2026-02-20", used: 20, perDay: 2 },
       { from: "2026-01-01", until: "2026-01-11", used: 50, perDay: 5 },
     ]);
+  });
+});
+
+describe("calendar feed", () => {
+  const now = new Date("2026-12-26T20:00:00Z");
+  const lines = (entry: object) =>
+    toCalendar(
+      [
+        {
+          uid: "a",
+          from: "2026-12-31",
+          until: "2026-12-31",
+          title: "Fest",
+          ...entry,
+        },
+      ],
+      now,
+    ).split("\r\n");
+  it("ends whole days on the next day and keeps times local", () => {
+    expect(lines({})).toContain("DTEND;VALUE=DATE:20270101");
+    expect(lines({ time: "19:30" })).toContain("DTSTART:20261231T193000");
+    expect(lines({})).toContain("DTSTAMP:20261226T200000Z");
+  });
+  it("escapes text and folds long lines without losing characters", () => {
+    expect(lines({ title: "A, B; C\nD" })).toContain("SUMMARY:A\\, B\\; C\\nD");
+    const title = "Müllabfuhr 🚛 ".repeat(12).trim();
+    const folded = lines({ title });
+    for (const line of folded)
+      expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    expect(folded.join("\r\n").replace(/\r\n /g, "")).toContain(title);
+  });
+});
+
+describe("search", () => {
+  it("ignores umlauts and prefers titles", () => {
+    const entries = [
+      { title: "Hausverwaltung", text: "Müller, Tonnen" },
+      { title: "Müllabfuhr", text: "Dienstag" },
+      { title: "Bus", text: "" },
+    ];
+    expect(search("muell", entries).map((e) => e.title)).toEqual([
+      "Müllabfuhr",
+      "Hausverwaltung",
+    ]);
+    expect(search("müller haus", entries)).toHaveLength(1);
+    expect(search("  ", entries)).toEqual([]);
+  });
+});
+
+describe("statistics", () => {
+  it("counts months across the turn of the year", () => {
+    expect(lastMonths("2027-01-31", 3)).toEqual([
+      "2026-11",
+      "2026-12",
+      "2027-01",
+    ]);
+  });
+  it("adds up and sorts", () => {
+    const list = [
+      ["a", 1],
+      ["b", 5],
+      ["a", 2],
+    ] as const;
+    expect(
+      sumBy(
+        [...list],
+        ([k]) => k,
+        ([, v]) => v,
+      ),
+    ).toEqual([
+      { key: "b", sum: 5 },
+      { key: "a", sum: 3 },
+    ]);
+  });
+  it("does not break a streak while the current week is open", () => {
+    const run = (week: string, done: boolean) => ({
+      week,
+      done,
+      assignee: "a",
+    });
+    const runs = [
+      run("2026-12-21", false),
+      run("2026-12-14", true),
+      run("2026-11-30", true), // had a week off in between
+      run("2026-11-23", false),
+      run("2026-11-16", true),
+    ];
+    expect(streak(runs, "a", "2026-12-21")).toBe(2);
+    expect(streak(runs, "b", "2026-12-21")).toBe(0);
   });
 });
 

@@ -105,6 +105,14 @@ function remind(app) {
       assignee: t.get("assignee"),
       due_on: t.get("due_on"),
     })),
+    routines: all(app, "routines", "next_on <= {:today}", "", { today }).map(
+      (r) => ({
+        id: r.id,
+        title: r.get("title"),
+        assignee: r.get("assignee"),
+        next_on: r.get("next_on"),
+      }),
+    ),
     events: [
       ...all(app, "events", "from = {:day}", "", tomorrow).map((r) => ({
         id: r.id,

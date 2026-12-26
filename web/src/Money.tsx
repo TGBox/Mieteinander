@@ -5,11 +5,13 @@ import {
   Hint,
   HOUSEHOLD,
   pb,
+  type Category,
   type Proposal,
   type Purchase,
   type User,
 } from "./api";
-import { type Field, RecordForm } from "./forms";
+import { type Field, RecordCard, RecordForm } from "./forms";
+import { nextDay } from "../../shared/payments";
 import { Avatar, Card, DeleteButton, shortDay, when } from "./ui";
 import type { Run, Wg } from "./useWg";
 
@@ -18,8 +20,44 @@ const STATUS = {
   requested: "Angefragt",
   paid: "Zurückgezahlt",
   declined: "Abgelehnt",
+  auto: "Regelmäßig",
 } as const;
 
+export const CATEGORIES: [Category, string][] = [
+  ["food", "Lebensmittel"],
+  ["household", "Haushalt"],
+  ["fixed", "Verträge & Gebühren"],
+  ["home", "Möbel & Technik"],
+  ["leisure", "Freizeit"],
+  ["other", "Sonstiges"],
+];
+const CATEGORY: Field = {
+  name: "category",
+  label: "Kategorie",
+  type: "choice",
+  options: CATEGORIES,
+};
+const RHYTHMS: [number, string][] = [
+  [1, "Jeden Monat"],
+  [2, "Alle 2 Monate"],
+  [3, "Alle 3 Monate"],
+  [6, "Alle 6 Monate"],
+  [12, "Jedes Jahr"],
+];
+const REGULAR: Field[] = [
+  {
+    name: "title",
+    label: "Wofür?",
+    required: true,
+    max: 100,
+    placeholder: "z. B. Internet, Streaming, Putzmittel-Abo",
+  },
+  { name: "amount", label: "Betrag", type: "euro", required: true },
+  CATEGORY,
+  { name: "first_due", label: "Zuerst am", type: "date", required: true },
+  { name: "every", label: "Wie oft?", type: "pick", options: RHYTHMS },
+  { name: "note", label: "Notiz", max: 200 },
+];
 const PURCHASE: Field[] = [
   {
     name: "title",
@@ -29,6 +67,7 @@ const PURCHASE: Field[] = [
   },
   { name: "amount", label: "Betrag", type: "euro", required: true },
   { name: "bought_on", label: "Gekauft am", type: "date", required: true },
+  CATEGORY,
   { name: "note", label: "Notiz", max: 200 },
   { name: "ask", label: "Geld vom WG-Konto anfragen", type: "check" },
 ];
@@ -167,16 +206,20 @@ function PurchaseRow({
   const set = (status: Purchase["status"]) =>
     run(() => pb.collection("purchases").update(p.id, { status }));
   const mine = p.buyer === me.id;
+  const auto = p.status === "auto";
+  const category = CATEGORIES.find(([key]) => key === p.category)?.[1];
   return (
     <div className="entry">
       <div className="row">
-        <Avatar user={buyer} />
+        {!auto && <Avatar user={buyer} />}
         <div className="grow">
           <b>
             {p.title}, {formatEuro(p.amount)}
           </b>
           <small>
-            {buyer?.name ?? "Unbekannt"}, {shortDay(p.bought_on)}
+            {auto ? "WG-Kasse" : (buyer?.name ?? "Unbekannt")},{" "}
+            {shortDay(p.bought_on)}
+            {category && ` · ${category}`}
             {p.note && ` · ${p.note}`}
           </small>
         </div>
@@ -205,7 +248,7 @@ function PurchaseRow({
             {p.status === "declined" ? "Erneut anfragen" : "Geld anfragen"}
           </button>
         )}
-        {mine && p.status !== "paid" && (
+        {(auto || (mine && p.status !== "paid")) && (
           <DeleteButton
             what={p.title}
             onDelete={() => run(() => pb.collection("purchases").delete(p.id))}
@@ -301,6 +344,48 @@ function ProposalRow({
   );
 }
 
+function RegularCosts({ wg, run }: { wg: Wg; run: Run }) {
+  const today = localToday();
+  const perMonth = wg.regularCosts.reduce(
+    (sum, c) => sum + c.amount / c.every,
+    0,
+  );
+  return (
+    <RecordCard
+      title="Regelmäßige Ausgaben"
+      collection="regular_costs"
+      rows={wg.regularCosts}
+      fields={REGULAR}
+      defaults={{ category: "fixed", every: 1, first_due: today }}
+      run={run}
+      nameOf={(c) => c.title}
+      add="Regelmäßige Ausgabe hinzufügen"
+      empty="Was geht immer wieder vom WG-Konto ab? Die App trägt es am richtigen Tag selbst bei den Käufen ein."
+      render={(c) => (
+        <div className="grow">
+          <span className="split">
+            <b>{c.title}</b>
+            <b className="money">{formatEuro(c.amount)}</b>
+          </span>
+          <small>
+            {RHYTHMS.find(([every]) => every === c.every)?.[1] ??
+              `Alle ${c.every} Monate`}
+            , nächstes Mal am {shortDay(nextDay(c, today))}
+            {c.note && ` · ${c.note}`}
+          </small>
+        </div>
+      )}
+    >
+      {wg.regularCosts.length > 0 && (
+        <p className="muted">
+          Im Schnitt sind das {formatEuro(perMonth)} pro Monat. Die Miete steht
+          unter <a href="#infos">Infos</a>.
+        </p>
+      )}
+    </RecordCard>
+  );
+}
+
 export function Money({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   const [draft, setDraft] = useState<Partial<Purchase> | null>(null);
   const [suggesting, setSuggesting] = useState(false);
@@ -358,14 +443,23 @@ export function Money({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           dafür ist.
         </p>
       </Card>
+      <RegularCosts wg={wg} run={run} />
       <Card title="Käufe für die WG" wide>
+        <p className="muted">
+          Wohin das Geld geht, zeigen die <a href="#statistik">Statistiken</a>.
+        </p>
         {draft ? (
           <RecordForm
             key={draft.title ?? ""}
             fields={
               hasManager ? PURCHASE : PURCHASE.filter((f) => f.name !== "ask")
             }
-            initial={{ bought_on: localToday(), ask: true, ...draft }}
+            initial={{
+              bought_on: localToday(),
+              ask: true,
+              category: "household",
+              ...draft,
+            }}
             submit="Kauf eintragen"
             onCancel={() => setDraft(null)}
             onSave={async ({ ask, ...values }) => {

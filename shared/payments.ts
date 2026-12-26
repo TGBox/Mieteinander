@@ -39,6 +39,14 @@ export function dueDays(
   return days;
 }
 
+/** The first due day after today */
+export const nextDay = (
+  payment: Pick<Payment, "first_due" | "every">,
+  today: Day,
+): Day =>
+  dueDays(payment, addDays(today, 1), addMonths(today, payment.every + 1))[0] ??
+  payment.first_due;
+
 export const concerns = (payment: Payment, user: string) =>
   payment.people.length === 0 || payment.people.includes(user);
 

@@ -98,6 +98,14 @@ describe("rights", () => {
       "loans",
       "moves",
       "move_items",
+      "dishes",
+      "routines",
+      "regular_costs",
+      "polls",
+      "poll_votes",
+      "pins",
+      "guest_links",
+      "calendar_links",
     ])
       expect((await stranger.collection(name).getList()).totalItems, name).toBe(
         0,
@@ -514,6 +522,151 @@ describe("living together", () => {
     expect(ticked.done_by).toBe(id(kim));
     await alex.collection("moves").delete(move.id);
     expect(await kim.collection("move_items").getFullList()).toEqual([]);
+  });
+});
+
+describe("comfort", () => {
+  const plan = (pb: PocketBase, routine: string) =>
+    pb.send(`/api/wg/routines/${routine}/done`, { method: "POST" });
+
+  it("moves a regular task on and passes it to the next person", async () => {
+    const routines = alex.collection("routines");
+    const filter = await routines.create({
+      title: "Filter wechseln",
+      days: 91,
+      next_on: addDays(today, -2),
+      assignee: id(alex),
+      rotate: true,
+    });
+    await plan(alex, filter.id);
+    expect(await routines.getOne(filter.id)).toMatchObject({
+      next_on: addDays(today, 91),
+      assignee: id(kim),
+    });
+    const [task] = await kim
+      .collection("tasks")
+      .getFullList({ filter: 'title = "Filter wechseln"' });
+    expect(task).toMatchObject({ done: true, done_by: id(alex) });
+    expect(await status(plan(kim, filter.id))).toBe(400);
+    expect(await status(plan(wg.client(), filter.id))).toBe(401);
+  });
+
+  it("enters regular costs once and never for the past", async () => {
+    const costs = kim.collection("regular_costs");
+    const cost = { amount: 3999, every: 1, category: "fixed" };
+    await costs.create({ ...cost, title: "Internet", first_due: today });
+    await costs.create({ ...cost, title: "Strom", first_due: "2020-01-01" });
+    await cron("fixkosten");
+    await cron("fixkosten");
+    const booked = await kim
+      .collection("purchases")
+      .getFullList({ filter: 'status = "auto" && title = "Internet"' });
+    expect(booked).toMatchObject([{ amount: 3999, bought_on: today }]);
+    const old = await kim.collection("purchases").getFullList({
+      filter: `title = "Strom" && bought_on < "${today}"`,
+    });
+    expect(old).toEqual([]);
+    expect(
+      await status(
+        kim.collection("purchases").update(booked[0]!.id, { amount: 1 }),
+      ),
+    ).toBe(403);
+  });
+
+  it("checks the answers of a poll and closes it", async () => {
+    const polls = alex.collection("polls");
+    expect(
+      await status(polls.create({ title: "?", options: "nur eine" })),
+    ).toBe(400);
+    const poll = await polls.create({
+      title: "Wann WG-Abend?",
+      options: "Freitag\n\nSamstag\nFreitag",
+    });
+    expect(poll.options).toBe("Freitag\nSamstag");
+    expect(await notices(kim, "poll_new")).toHaveLength(1);
+    const votes = kim.collection("poll_votes");
+    const vote = (choices: string, user = id(kim)) =>
+      votes.create({ poll: poll.id, user, choices });
+    expect(await status(vote("2"))).toBe(400);
+    expect(await status(vote("0,1"))).toBe(400);
+    expect(await status(vote("0", id(alex)))).toBe(400);
+    const mine = await vote("0");
+    expect((await votes.update(mine.id, { choices: "1" })).choices).toBe("1");
+    expect(
+      await status(kim.collection("polls").update(poll.id, { closed: true })),
+    ).toBe(404);
+    const closed = await polls.update(poll.id, { closed: true, options: "x" });
+    expect(closed).toMatchObject({ closed: true, options: "Freitag\nSamstag" });
+    expect(await status(votes.update(mine.id, { choices: "0" }))).toBe(404);
+  });
+
+  it("shows guests the Wi-Fi and rules, but only with a valid link", async () => {
+    await alex.collection("household").update(HOME, {
+      wifi_name: "WG",
+      wifi_password: "geheim123",
+      rules: "Schuhe aus",
+    });
+    const links = alex.collection("guest_links");
+    const link = await links.create({ title: "Besuch", token: "selbst" });
+    expect(link.token).toHaveLength(40);
+    const view = (token: string) =>
+      wg.client().send("/api/wg/guest", { method: "POST", body: { token } });
+    const seen = await view(link.token);
+    expect(seen).toMatchObject({ rules: "Schuhe aus", wifi_name: "WG" });
+    expect(Object.keys(seen).sort()).toEqual([
+      "address",
+      "rules",
+      "stops",
+      "wifi_name",
+      "wifi_password",
+      "wifi_security",
+    ]);
+    const old = await links.create({ title: "Alt", until: addDays(today, -1) });
+    expect(await status(view(old.token))).toBe(404);
+    expect(await status(view(""))).toBe(404);
+    await links.delete(link.id);
+    expect(await status(view(link.token))).toBe(404);
+  });
+
+  it("offers a private calendar that ends with its link", async () => {
+    const links = kim.collection("calendar_links");
+    expect(await status(links.create({ user: id(alex) }))).toBe(400);
+    const link = await links.create({ user: id(kim) });
+    expect(await alex.collection("calendar_links").getFullList()).toEqual([]);
+    await kim
+      .collection("tasks")
+      .create({ title: "Paket", assignee: id(kim), due_on: today });
+    await kim
+      .collection("tasks")
+      .create({ title: "Fremdes", assignee: id(alex), due_on: today });
+    const url = kim.buildURL(`/api/wg/calendar/${link.token}.ics`);
+    const answer = await fetch(url);
+    expect(answer.headers.get("content-type")).toContain("text/calendar");
+    const text = await answer.text();
+    for (const part of [
+      "Spieleabend",
+      "Putzdienst",
+      "SUMMARY:Paket",
+      "Essen: Lasagne",
+    ])
+      expect(text).toContain(part);
+    expect(text).not.toContain("Fremdes");
+    await links.delete(link.id);
+    expect((await fetch(url)).status).toBe(404);
+  });
+});
+
+describe("colors", () => {
+  it("accepts only colors, so nothing else ends up in the style", async () => {
+    const users = kim.collection("users");
+    const saved = await users.update(id(kim), {
+      tint: "#12ab9f",
+      accent: "#8a2459",
+      highlight: "",
+    });
+    expect(saved).toMatchObject({ tint: "#12ab9f", accent: "#8a2459" });
+    for (const tint of ["red", "#12ab9", "url(x)"])
+      expect(await status(users.update(id(kim), { tint }))).toBe(400);
   });
 });
 

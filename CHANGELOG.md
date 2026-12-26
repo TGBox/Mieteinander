@@ -1,8 +1,21 @@
 # Changelog
 
+## SemVer v0.11.0
+
+- 2026-12-26 (97da225): feat: let everyone choose their own color and the colors of the app
+
+## SemVer v0.10.0
+
+- 2026-12-26 (6e13c33): feat: add statistics, search, own start page and the pages for the new features
+
+## SemVer v0.9.0
+
+- 2026-12-26 (c3be8dd): feat: add polls, pinboard, routines, regular costs, calendar feed and guest links on the server
+
 ## SemVer v0.8.0
 
-- 2026-12-26 (f7df05b): feat: add documents, meters, bookings, meal plan, loans and moving checklists
+- 2026-12-26 (96f24a6): Merge pull request #4 from TGBox/claude/project-thread-o9yel3
+- 2026-12-26 (f22dd58): feat: add documents, meters, bookings, meal plan, loans and moving checklists
 
 ## SemVer v0.7.0
 

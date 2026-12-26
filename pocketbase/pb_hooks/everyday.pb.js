@@ -5,7 +5,8 @@ onRecordCreateRequest((e) => {
   const needed = e.record.getBool("needed");
   e.record.set("marked_by", needed && e.auth ? e.auth.id : "");
   e.next();
-  if (needed) {
+  // Ingredients of a meal come in bulk and do not need a notice each
+  if (needed && !e.requestInfo().body["quiet"]) {
     const title = e.record.get("title");
     wg.log(e, `${title} steht auf der Einkaufsliste.`);
     require(`${__hooks}/lib/notices.js`).tellOthers(e, {
@@ -29,7 +30,7 @@ onRecordUpdateRequest((e) => {
     emptied ? me : needed ? before.get("marked_by") : "",
   );
   e.next();
-  if (emptied) {
+  if (emptied && !e.requestInfo().body["quiet"]) {
     const title = e.record.get("title");
     wg.log(e, `${title} ist leer.`);
     require(`${__hooks}/lib/notices.js`).tellOthers(e, {

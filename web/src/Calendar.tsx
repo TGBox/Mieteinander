@@ -338,6 +338,70 @@ export function Calendar({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           </>
         )}
       </Card>
+      <Subscription wg={wg} me={me} run={run} />
     </div>
+  );
+}
+
+function Subscription({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
+  const [copied, setCopied] = useState(false);
+  const link = wg.calendarLinks[0];
+  const url = link
+    ? `${window.location.origin}/api/wg/calendar/${link.token}.ics`
+    : "";
+  return (
+    <Card title="Im Handykalender anzeigen">
+      <p className="muted">
+        Termine, deine Dienste und Aufgaben, Müllabfuhr und Geburtstage
+        erscheinen in deinem normalen Kalender und bleiben dort aktuell.
+      </p>
+      {link ? (
+        <>
+          <a className="button" href={url.replace(/^https?/, "webcal")}>
+            Kalender abonnieren
+          </a>
+          <label>
+            Oder diese Adresse in der Kalender-App eintragen
+            <input readOnly value={url} onFocus={(e) => e.target.select()} />
+          </label>
+          <div className="buttons">
+            {navigator.clipboard && (
+              <button
+                className="secondary"
+                onClick={() =>
+                  void navigator.clipboard
+                    .writeText(url)
+                    .then(() => setCopied(true))
+                }
+              >
+                {copied ? "Kopiert" : "Adresse kopieren"}
+              </button>
+            )}
+            <DeleteButton
+              what="Kalender-Abo"
+              label="Abo beenden"
+              onDelete={() =>
+                run(() => pb.collection("calendar_links").delete(link.id))
+              }
+            />
+          </div>
+          <p className="muted">
+            Wer diese Adresse kennt, sieht deinen WG-Kalender. Gib sie nicht
+            weiter. Google Kalender ruft Adressen über das Internet ab und
+            erreicht die App deshalb nicht. Auf Android geht es mit einer App
+            wie ICSx⁵.
+          </p>
+        </>
+      ) : (
+        <button
+          className="secondary"
+          onClick={() =>
+            run(() => pb.collection("calendar_links").create({ user: me.id }))
+          }
+        >
+          Kalender-Abo einrichten
+        </button>
+      )}
+    </Card>
   );
 }

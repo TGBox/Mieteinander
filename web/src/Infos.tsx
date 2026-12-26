@@ -4,6 +4,7 @@ import { concerns, nextDue } from "../../shared/payments";
 import { type PaymentRecord, pb, type User } from "./api";
 import { type Field, RecordCard } from "./forms";
 import { Address, Wifi } from "./Household";
+import { GuestAccess } from "./Guest";
 import { Avatar, Card, Check, fullDay, shortDay } from "./ui";
 import type { Run, Wg } from "./useWg";
 import { Waste } from "./Waste";
@@ -285,6 +286,7 @@ export function Infos({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
       <Waste wg={wg} run={run} />
       {home && <Address home={home} run={run} />}
       {home && <Wifi home={home} run={run} />}
+      <GuestAccess wg={wg} run={run} />
       <RecordCard
         title="Wichtige Werte"
         collection="facts"
