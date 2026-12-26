@@ -1,6 +1,6 @@
 {
   "name": "mieteinander",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Ein WG Server.",
   "author": "Daniel Rösch <daniel.roesch91@gmail.com>",
@@ -10,11 +10,11 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "npm run build:planner && tsc --noEmit && vite build",
-    "build:planner": "vite build --config vite.planner.config.ts",
+    "build": "npm run build:hooks && tsc --noEmit && vite build",
+    "build:hooks": "vite build --config vite.hooks.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run shared",
-    "test:server": "npm run build:planner && vitest run tests",
+    "test:server": "npm run build:hooks && vitest run tests",
     "format": "prettier --write .",
     "lint": "eslint ."
   },
@@ -23,7 +23,8 @@
     "@fontsource-variable/inter": "^6.0.0",
     "pocketbase": "^0.29.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

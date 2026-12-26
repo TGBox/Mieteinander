@@ -1,0 +1,218 @@
+const shared = require(`${__hooks}/lib/shared.js`);
+
+const DEFAULT_HOUR = 18;
+const KEEP_DAYS = 60;
+const HOUSEHOLD = "unserewohnung00";
+
+const all = (app, name, filter, sort, params) =>
+  app.findRecordsByFilter(
+    name,
+    filter || 'id != ""',
+    sort || "",
+    0,
+    0,
+    params || {},
+  );
+
+function settingsOf(app, userId) {
+  try {
+    return app.findFirstRecordByData("notice_settings", "user", userId);
+  } catch (_) {
+    return null;
+  }
+}
+
+/** Adds a notice unless the person switched this kind off or already has it. */
+function notify(app, notice) {
+  if (!notice.user) return;
+  const settings = settingsOf(app, notice.user);
+  if (
+    settings &&
+    (settings.getBool("paused") ||
+      settings.getStringSlice("off").includes(notice.kind))
+  )
+    return;
+  const known = all(app, "notices", "user = {:user} && key = {:key}", "", {
+    user: notice.user,
+    key: notice.key,
+  });
+  if (known.length > 0) return;
+  const record = new Record(app.findCollectionByNameOrId("notices"));
+  record.load(notice);
+  app.save(record);
+}
+
+function userIds(app) {
+  return all(app, "users", "", "created,id").map((u) => u.id);
+}
+
+/** Everyone who is not away today */
+function present(app) {
+  const today = shared.localToday();
+  const away = all(
+    app,
+    "absences",
+    'from <= {:today} && (until = "" || until >= {:today})',
+    "",
+    { today },
+  ).map((a) => a.get("user"));
+  return userIds(app).filter((id) => !away.includes(id));
+}
+
+function remind(app) {
+  const now = new Date();
+  const today = shared.localToday(now);
+  const reminders = shared.dueReminders({
+    today,
+    hour: now.getHours(),
+    people: userIds(app).map((id) => {
+      const settings = settingsOf(app, id);
+      return {
+        id,
+        hour: settings ? settings.getInt("remind_hour") : DEFAULT_HOUR,
+      };
+    }),
+    waste: all(app, "waste_dates", "date >= {:today} && date <= {:next}", "", {
+      today,
+      next: shared.addDays(today, 1),
+    }).map((w) => ({ kind: w.get("kind"), date: w.get("date") })),
+    payments: all(app, "payments").map((p) => ({
+      id: p.id,
+      title: p.get("title"),
+      amount: p.getInt("amount"),
+      first_due: p.get("first_due"),
+      every: p.getInt("every"),
+      remind_days: p.getInt("remind_days"),
+      people: p.getStringSlice("people"),
+    })),
+    marks: all(app, "payment_marks", "due >= {:since}", "", {
+      since: shared.addDays(today, -40),
+    }).map((m) => ({
+      payment: m.get("payment"),
+      user: m.get("user"),
+      due: m.get("due"),
+    })),
+    tasks: all(app, "tasks", 'done = false && due_on != ""').map((t) => ({
+      id: t.id,
+      title: t.get("title"),
+      assignee: t.get("assignee"),
+      due_on: t.get("due_on"),
+    })),
+    chores: all(app, "chore_runs", "done = false && week = {:week}", "", {
+      week: shared.mondayOf(today),
+    }).map((r) => ({
+      id: r.id,
+      title: app.findRecordById("chores", r.get("chore")).get("title"),
+      assignee: r.get("assignee"),
+    })),
+  });
+  for (const reminder of reminders) notify(app, reminder);
+}
+
+// --- Push --------------------------------------------------------------------
+
+// The server only ever contacts the push services of the browsers.
+const PUSH_HOST =
+  /^https:\/\/(fcm\.googleapis\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*notify\.windows\.com|([a-z0-9-]+\.)*push\.apple\.com)\//;
+
+function isPushService(endpoint) {
+  const testHost = $os.getenv("WG_PUSH_TEST_URL"); // only set by tests/
+  return (
+    PUSH_HOST.test(endpoint) || (!!testHost && endpoint.startsWith(testHost))
+  );
+}
+
+function pushKeys(app) {
+  try {
+    return app.findFirstRecordByData("server_keys", "name", "push");
+  } catch (_) {
+    const keys = $push.keys();
+    const record = new Record(app.findCollectionByNameOrId("server_keys"));
+    record.set("name", "push");
+    record.set("public", keys.publicKey);
+    record.set("private", keys.privateKey);
+    app.save(record);
+    return record;
+  }
+}
+
+/** Sends one message to all devices of a person and returns how many accepted it. */
+function push(app, userId, message) {
+  const devices = all(app, "push_devices", "user = {:user}", "", {
+    user: userId,
+  });
+  if (devices.length === 0) return 0;
+  const keys = pushKeys(app);
+  let sent = 0;
+  for (const device of devices) {
+    try {
+      const status = $push.send(
+        {
+          endpoint: device.get("endpoint"),
+          p256dh: device.get("p256dh"),
+          auth: device.get("auth"),
+          publicKey: keys.get("public"),
+          privateKey: keys.get("private"),
+          contact: $os.getenv("WG_CONTACT") || "wg@example.com",
+        },
+        JSON.stringify(message),
+      );
+      if (status >= 200 && status < 300) sent++;
+      // The browser has withdrawn this subscription
+      else if (status === 404 || status === 410) app.delete(device);
+      else app.logger().warn("push rejected", "status", status);
+    } catch (e) {
+      app.logger().warn("push failed", "error", String(e));
+    }
+  }
+  return sent;
+}
+
+function isQuiet(settings, hour) {
+  if (!settings) return false;
+  const from = settings.getInt("quiet_from");
+  const until = settings.getInt("quiet_until");
+  if (from === until) return false;
+  return from < until
+    ? hour >= from && hour < until
+    : hour >= from || hour < until;
+}
+
+/** Notices wait here during quiet hours and are sent afterwards. */
+function deliver(app) {
+  const hour = new Date().getHours();
+  for (const notice of all(app, "notices", "pushed = false", "created")) {
+    const user = notice.get("user");
+    if (isQuiet(settingsOf(app, user), hour)) continue;
+    // Marked first, so that a slow push service never leads to duplicates
+    notice.set("pushed", true);
+    app.save(notice);
+    if (notice.getBool("read")) continue;
+    push(app, user, {
+      title: notice.get("title"),
+      body: notice.get("body"),
+      link: notice.get("link"),
+      tag: notice.get("key"),
+    });
+  }
+}
+
+function cleanUp(app) {
+  const limit = new DateTime().addDate(0, 0, -KEEP_DAYS).string();
+  for (const notice of all(app, "notices", "created < {:limit}", "", { limit }))
+    app.delete(notice);
+}
+
+module.exports = {
+  HOUSEHOLD,
+  all,
+  notify,
+  present,
+  userIds,
+  remind,
+  deliver,
+  cleanUp,
+  isPushService,
+  pushKeys,
+  push,
+};

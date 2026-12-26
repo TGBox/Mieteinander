@@ -4,4 +4,4 @@ AGENTS.md
 CHANGELOG.md
 package-lock.json
 dist/
-pocketbase/pb_hooks/lib/planner.js
+pocketbase/pb_hooks/lib/shared.js

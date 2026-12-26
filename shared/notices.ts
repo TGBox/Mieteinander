@@ -1,0 +1,60 @@
+export type WasteKind = "rest" | "bio" | "paper" | "yellow";
+
+export const WASTE: { kind: WasteKind; label: string }[] = [
+  { kind: "rest", label: "Restmüll" },
+  { kind: "bio", label: "Biomüll" },
+  { kind: "paper", label: "Papiermüll" },
+  { kind: "yellow", label: "Gelber Sack" },
+];
+export const wasteLabel = (kind: string) =>
+  WASTE.find((w) => w.kind === kind)?.label ?? kind;
+
+/** Every kind of notification can be switched off on its own. */
+export const KINDS = [
+  { kind: "waste_rest", group: "Müllabfuhr", label: "Restmüll" },
+  { kind: "waste_bio", group: "Müllabfuhr", label: "Biomüll" },
+  { kind: "waste_paper", group: "Müllabfuhr", label: "Papiermüll" },
+  { kind: "waste_yellow", group: "Müllabfuhr", label: "Gelber Sack" },
+  {
+    kind: "chore",
+    group: "Putzen und Aufgaben",
+    label: "Am Wochenende, wenn dein Putzdienst noch offen ist",
+  },
+  {
+    kind: "task_due",
+    group: "Putzen und Aufgaben",
+    label: "Am Tag bevor deine Aufgabe fällig ist",
+  },
+  {
+    kind: "task_new",
+    group: "Putzen und Aufgaben",
+    label: "Neue Aufgabe oder getauschter Putzdienst für dich",
+  },
+  {
+    kind: "payment",
+    group: "Geld",
+    label: "Miete und andere Zahlungen, die du noch nicht abgehakt hast",
+  },
+  {
+    kind: "money_request",
+    group: "Geld",
+    label: "Jemand möchte Geld vom WG-Konto (nur wenn du es verwaltest)",
+  },
+  {
+    kind: "money_answer",
+    group: "Geld",
+    label: "Antwort auf deine Geldanfrage",
+  },
+  {
+    kind: "proposal_new",
+    group: "Einkaufsvorschläge",
+    label: "Neuer Vorschlag zum Abstimmen",
+  },
+  {
+    kind: "proposal_result",
+    group: "Einkaufsvorschläge",
+    label: "Ergebnis einer Abstimmung",
+  },
+] as const;
+
+export type Kind = (typeof KINDS)[number]["kind"];

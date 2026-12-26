@@ -1,0 +1,126 @@
+import { addDays, type Day, mondayOf } from "./dates";
+import { formatEuro } from "./money";
+import { type Kind, wasteLabel } from "./notices";
+import {
+  concerns,
+  dueDays,
+  GRACE_DAYS,
+  type Mark,
+  type Payment,
+} from "./payments";
+
+export type Notice = {
+  user: string;
+  kind: Kind;
+  /** The server sends the same key to the same person only once. */
+  key: string;
+  title: string;
+  body: string;
+  link: string;
+};
+
+export type ReminderInput = {
+  today: Day;
+  hour: number;
+  people: { id: string; hour: number }[];
+  waste: { kind: string; date: Day }[];
+  payments: Payment[];
+  marks: Mark[];
+  tasks: { id: string; title: string; assignee: string; due_on: Day | "" }[];
+  /** Open chores of the current week */
+  chores: { id: string; title: string; assignee: string }[];
+};
+
+/** Until this hour a collection of the same day is still worth a reminder. */
+const COLLECTION_HOUR = 9;
+const LATE_AFTER_DAYS = 3;
+
+const german = (day: Day) => {
+  const [, m, d] = day.split("-");
+  return `${Number(d)}.${Number(m)}.`;
+};
+
+/** All reminders that apply right now. Already sent ones are included, see `key`. */
+export function dueReminders(input: ReminderInput): Notice[] {
+  const { today, hour } = input;
+  const tomorrow = addDays(today, 1);
+  const weekend = today >= addDays(mondayOf(today), 5);
+  const notices: Notice[] = [];
+
+  for (const person of input.people) {
+    const add = (notice: Omit<Notice, "user">) =>
+      notices.push({ user: person.id, ...notice });
+    const evening = hour >= person.hour;
+
+    for (const { kind, date } of input.waste) {
+      const isTomorrow = date === tomorrow && evening;
+      // Catches up in the morning if the server was off the evening before.
+      const isToday = date === today && hour < COLLECTION_HOUR;
+      if (!isTomorrow && !isToday) continue;
+      const label = wasteLabel(kind);
+      add({
+        kind: `waste_${kind}` as Kind,
+        key: `waste:${kind}:${date}`,
+        title: `${label} rausstellen`,
+        body: `${label} wird ${isToday ? "heute" : "morgen"} abgeholt.`,
+        link: "infos",
+      });
+    }
+    if (!evening) continue;
+
+    for (const payment of input.payments) {
+      if (!concerns(payment, person.id)) continue;
+      const days = dueDays(
+        payment,
+        addDays(today, -GRACE_DAYS),
+        addDays(today, payment.remind_days),
+      );
+      for (const due of days) {
+        const paid = input.marks.some(
+          (m) =>
+            m.payment === payment.id && m.user === person.id && m.due === due,
+        );
+        if (paid) continue;
+        const stage =
+          due > today
+            ? "before"
+            : due > addDays(today, -LATE_AFTER_DAYS)
+              ? "due"
+              : "late";
+        const amount = payment.amount ? `${formatEuro(payment.amount)}, ` : "";
+        add({
+          kind: "payment",
+          key: `payment:${payment.id}:${due}:${stage}`,
+          title:
+            stage === "late"
+              ? `${payment.title} ist noch offen`
+              : `${payment.title} bezahlen`,
+          body: `${amount}fällig ${due === today ? "heute" : `am ${german(due)}`}`,
+          link: "infos",
+        });
+      }
+    }
+
+    for (const task of input.tasks)
+      if (task.assignee === person.id && task.due_on === tomorrow)
+        add({
+          kind: "task_due",
+          key: `task:${task.id}:${task.due_on}`,
+          title: task.title,
+          body: "Diese Aufgabe ist morgen fällig.",
+          link: "aufgaben",
+        });
+
+    if (weekend)
+      for (const chore of input.chores)
+        if (chore.assignee === person.id)
+          add({
+            kind: "chore",
+            key: `chore:${chore.id}`,
+            title: `${chore.title} putzen`,
+            body: "Dein Putzdienst ist noch bis Sonntagabend offen.",
+            link: "heute",
+          });
+  }
+  return notices;
+}
