@@ -1,8 +1,13 @@
 # Changelog
 
+## SemVer v0.9.0
+
+- 2026-12-26 (3f4f7b5): feat: add polls, pinboard, routines, regular costs, calendar feed and guest links on the server
+
 ## SemVer v0.8.0
 
-- 2026-12-26 (f7df05b): feat: add documents, meters, bookings, meal plan, loans and moving checklists
+- 2026-12-26 (96f24a6): Merge pull request #4 from TGBox/claude/project-thread-o9yel3
+- 2026-12-26 (f22dd58): feat: add documents, meters, bookings, meal plan, loans and moving checklists
 
 ## SemVer v0.7.0
 

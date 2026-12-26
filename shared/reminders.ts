@@ -27,6 +27,8 @@ export type ReminderInput = {
   payments: Payment[];
   marks: Mark[];
   tasks: { id: string; title: string; assignee: string; due_on: Day | "" }[];
+  /** Regular tasks that are due. Without an assignee they concern everyone. */
+  routines: { id: string; title: string; assignee: string; next_on: Day }[];
   /** Everything that starts tomorrow */
   events: { id: string; title: string; time: string; link: string }[];
   /** Documents with a deadline that has not passed */
@@ -163,6 +165,18 @@ export function dueReminders(input: ReminderInput): Notice[] {
           body: "Diese Aufgabe ist morgen fällig.",
           link: "aufgaben",
         });
+
+    for (const { id, title, assignee, next_on } of input.routines)
+      if (next_on <= today && (assignee === "" || assignee === person.id)) {
+        const late = next_on <= addDays(today, -LATE_AFTER_DAYS);
+        add({
+          kind: "task_due",
+          key: `routine:${id}:${next_on}:${late ? "late" : "due"}`,
+          title: late ? `${title} ist noch offen` : `${title} ist wieder dran`,
+          body: assignee ? "" : "Wer hat Zeit?",
+          link: "aufgaben",
+        });
+      }
 
     if (weekend)
       for (const chore of input.chores)

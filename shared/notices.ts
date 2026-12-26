@@ -23,7 +23,7 @@ export const KINDS = [
   {
     kind: "task_due",
     group: "Putzen und Aufgaben",
-    label: "Am Tag bevor deine Aufgabe fällig ist",
+    label: "Deine Aufgabe ist morgen fällig oder regelmäßig wieder dran",
   },
   {
     kind: "task_new",
@@ -60,6 +60,8 @@ export const KINDS = [
     group: "Einkaufsliste",
     label: "Etwas ist leer oder neu auf der Liste",
   },
+  { kind: "pin_new", group: "Pinnwand", label: "Neue Nachricht" },
+  { kind: "poll_new", group: "Pinnwand", label: "Neue Umfrage" },
   { kind: "event_new", group: "Kalender", label: "Neuer Eintrag" },
   {
     kind: "event_soon",

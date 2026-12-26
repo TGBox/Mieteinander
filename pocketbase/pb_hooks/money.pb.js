@@ -48,7 +48,7 @@ onRecordUpdateRequest((e) => {
   e.record.set("buyer", before.get("buyer"));
   // What was requested is what gets paid
   if (!isBuyer || from === "paid" || decides)
-    for (const field of ["title", "amount", "bought_on", "note"])
+    for (const field of ["title", "amount", "bought_on", "note", "category"])
       e.record.set(field, before.get(field));
   if (decides) {
     e.record.set("decided_by", me);
