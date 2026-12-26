@@ -19,7 +19,40 @@ Die Verwaltungsoberfläche liegt unter http://localhost:8091/_/. Zugang anlegen:
 docker compose exec app pocketbase superuser upsert deine@mail.de EIN-LANGES-PASSWORT --dir=/data
 ```
 
-Dort lassen sich Passwörter zurücksetzen und Sicherungen herunterladen. PocketBase sichert jede Nacht um 3 Uhr (UTC) und behält sieben Stände, allerdings auf demselben Rechner.
+Dort lassen sich Passwörter zurücksetzen und Sicherungen von Hand anlegen.
+
+### Auf einem Server
+
+Voraussetzung sind Docker mit Compose und Git. Unter Linux den Sicherungsordner vor dem ersten Start anlegen, weil die App ohne Administratorrechte hineinschreibt:
+
+```
+git clone https://github.com/TGBox/Mieteinander.git && cd Mieteinander
+mkdir -p backups && sudo chown 1000 backups
+```
+
+Dann `.env` anlegen und starten wie oben. Bestehende Daten kommen als Sicherung mit, siehe unten.
+
+### Handyzugriff mit HTTPS
+
+Dafür ist [Tailscale](https://tailscale.com/) vorbereitet, ein privates Netz für eure Geräte. Die App bekommt eine HTTPS-Adresse, die nur Geräte in diesem Netz erreichen, auch von unterwegs. Am Router muss nichts geöffnet werden.
+
+1. Bei Tailscale ein Konto anlegen und in der Verwaltung unter „DNS“ MagicDNS und HTTPS-Zertifikate einschalten. Der Name der Adresse steht danach in öffentlichen Zertifikatslisten.
+2. `docker compose --profile handy up -d` ausführen.
+3. `docker compose --profile handy logs tailscale` zeigt einen Link. Im Browser öffnen und den Server bestätigen.
+4. Tailscale auf den Handys installieren und die Mitbewohner in das Netz einladen.
+5. `https://mieteinander.<euer-netz>.ts.net` öffnen und zum Home-Bildschirm hinzufügen.
+
+### Datensicherung
+
+Jede Nacht um 3 Uhr (UTC) entsteht eine ZIP-Datei mit allen Daten und Fotos, sieben Stände bleiben erhalten. Sie liegen in `backups/` oder in dem Ordner, der in `WG_BACKUP_DIR` steht. Am besten liegt der auf einer anderen Festplatte. Die Dateien sind nicht verschlüsselt.
+
+Wiederherstellen ersetzt alle aktuellen Daten durch den Stand der Sicherung:
+
+```
+docker compose stop app
+docker compose run --rm app sh -c 'cd /data && unzip -tq backups/NAME.zip && rm -rf *.db* storage && unzip -oq backups/NAME.zip'
+docker compose up -d
+```
 
 ## So funktioniert der Putzplan
 

@@ -1,8 +1,12 @@
 # Changelog
 
+## SemVer v0.7.0
+
+- 2026-12-26 (8051ca4): feat: prepare HTTPS access for phones and keep backups outside the volume
+
 ## SemVer v0.6.0
 
-- 2026-12-26 (6d30aef): feat: add shopping list, calendar, damage reports and landlord news
+- 2026-12-26 (2caaf1a): feat: add shopping list, calendar, damage reports and landlord news
 
 ## SemVer v0.5.0
 

@@ -8,10 +8,33 @@ services:
       WG_BUS_STOPS: ${WG_BUS_STOPS:-}
       WG_CONTACT: ${WG_CONTACT:-}
     ports:
-      # Reachable from this computer only. Phone access follows in stage 2.
+      # Reachable from this computer only. Phones come in through HTTPS, see below.
       - "127.0.0.1:8091:8090"
     volumes:
       - wg-data:/data
+      # Nightly backups are plain files outside the volume
+      - ${WG_BACKUP_DIR:-./backups}:/data/backups
+
+  # Optional HTTPS address for phones: docker compose --profile handy up -d
+  tailscale:
+    image: tailscale/tailscale:stable
+    profiles: [handy]
+    restart: unless-stopped
+    # Shares the network of the app, so nothing else has to be opened
+    network_mode: service:app
+    depends_on:
+      app:
+        condition: service_started
+        restart: true
+    environment:
+      TS_HOSTNAME: mieteinander
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/tailscale.json
+      TS_AUTH_ONCE: "true"
+    volumes:
+      - tailscale:/var/lib/tailscale
+      - ./deploy:/config:ro
 
 volumes:
   wg-data:
+  tailscale:

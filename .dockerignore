@@ -6,3 +6,5 @@ pb_data
 .github
 .env
 server/pocketbase*
+backups
+deploy
