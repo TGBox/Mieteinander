@@ -4,13 +4,24 @@ import {
   type Absence,
   type Activity,
   type Balance,
+  type Booking,
+  type CalendarEvent,
   type Chore,
   type ChoreRun,
   type Contact,
+  type Damage,
   type Fact,
   type Feed,
+  type HouseDocument,
   type Household,
+  type LandlordNews,
+  type Loan,
+  type Meal,
   messageOf,
+  type Meter,
+  type MeterReading,
+  type Move,
+  type MoveItem,
   type Notice,
   type NoticeSettings,
   type PaymentMark,
@@ -19,6 +30,7 @@ import {
   type Proposal,
   type Purchase,
   type Rent,
+  type Supply,
   type Task,
   type User,
   type Vote,
@@ -46,6 +58,18 @@ export type Wg = {
   proposals: Proposal[];
   votes: Vote[];
   feeds: Feed[];
+  supplies: Supply[];
+  events: CalendarEvent[];
+  damages: Damage[];
+  landlordNews: LandlordNews[];
+  documents: HouseDocument[];
+  meters: Meter[];
+  readings: MeterReading[];
+  bookings: Booking[];
+  meals: Meal[];
+  loans: Loan[];
+  moves: Move[];
+  moveItems: MoveItem[];
 };
 
 const since = () => addDays(mondayOf(localToday()), -28);
@@ -103,6 +127,31 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   proposals: ["proposals", latest("proposals", 30)],
   votes: ["votes", latest("votes", 300)],
   feeds: ["feeds", all("feeds", "id")],
+  supplies: ["supplies", all("supplies")],
+  events: ["events", all("events", "from")],
+  damages: ["damages", all("damages", "-created")],
+  landlordNews: ["landlord_news", all("landlord_news", "-created")],
+  documents: ["documents", all("documents", "title")],
+  meters: ["meters", all("meters")],
+  readings: ["readings", all("readings", "-day")],
+  bookings: [
+    "bookings",
+    // Finished ones only matter while the laundry is still on the line
+    all("bookings", "start", () =>
+      pb.filter("end >= {:now} || (dry_hours > 0 && cleared = false)", {
+        now: new Date(),
+      }),
+    ),
+  ],
+  meals: [
+    "meals",
+    all("meals", "day", () =>
+      pb.filter("day >= {:today}", { today: localToday() }),
+    ),
+  ],
+  loans: ["loans", all("loans", "-created")],
+  moves: ["moves", all("moves", "-day")],
+  moveItems: ["move_items", all("move_items", "position,created,id")],
 };
 const KEYS = Object.keys(SOURCES) as (keyof Wg)[];
 

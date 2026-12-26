@@ -1,8 +1,21 @@
 # Changelog
 
+## SemVer v0.8.0
+
+- 2026-12-26 (f7df05b): feat: add documents, meters, bookings, meal plan, loans and moving checklists
+
+## SemVer v0.7.0
+
+- 2026-12-26 (8ba9681): feat: prepare HTTPS access for phones and keep backups outside the volume
+
+## SemVer v0.6.0
+
+- 2026-12-26 (2caaf1a): feat: add shopping list, calendar, damage reports and landlord news
+
 ## SemVer v0.5.0
 
-- 2026-12-26 (eaea919): test: use a neutral stop in the departure test
+- 2026-12-26 (58b6799): Merge pull request #3 from TGBox/claude/project-thread-o9yel3
+- 2026-12-26 (b97a5dd): test: use a neutral stop in the departure test
 - 2026-12-26 (ef95fe0): feat: read departures from the SWU API and let the household choose its stops
 
 ## SemVer v0.4.0

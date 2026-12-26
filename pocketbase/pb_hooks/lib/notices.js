@@ -46,6 +46,12 @@ function userIds(app) {
   return all(app, "users", "", "created,id").map((u) => u.id);
 }
 
+/** The same notice for everyone except whoever caused it */
+function tellOthers(e, notice) {
+  for (const user of userIds(e.app))
+    if (!e.auth || user !== e.auth.id) notify(e.app, { user, ...notice });
+}
+
 /** Everyone who is not away today */
 function present(app) {
   const today = shared.localToday();
@@ -62,6 +68,7 @@ function present(app) {
 function remind(app) {
   const now = new Date();
   const today = shared.localToday(now);
+  const tomorrow = { day: shared.addDays(today, 1) };
   const reminders = shared.dueReminders({
     today,
     hour: now.getHours(),
@@ -98,6 +105,56 @@ function remind(app) {
       assignee: t.get("assignee"),
       due_on: t.get("due_on"),
     })),
+    events: [
+      ...all(app, "events", "from = {:day}", "", tomorrow).map((r) => ({
+        id: r.id,
+        title: r.get("title"),
+        time: r.get("time"),
+        link: "kalender",
+      })),
+      ...all(app, "landlord_news", "day = {:day}", "", tomorrow).map((r) => ({
+        id: r.id,
+        title: r.get("title"),
+        time: "",
+        link: "wohnung",
+      })),
+    ],
+    deadlines: all(app, "documents", "deadline >= {:today}", "", {
+      today,
+    }).map((d) => ({
+      id: d.id,
+      title: d.get("title"),
+      day: d.get("deadline"),
+      remind_days: d.getInt("remind_days"),
+    })),
+    loans: all(
+      app,
+      "loans",
+      'returned = false && back_on != "" && back_on <= {:today}',
+      "",
+      { today },
+    ).map((l) => ({
+      id: l.id,
+      title: l.get("title"),
+      user: l.get("borrower") || l.get("owner"),
+      back_on: l.get("back_on"),
+    })),
+    laundry: all(
+      app,
+      "bookings",
+      'what = "washer" && dry_hours > 0 && cleared = false',
+    )
+      .map((b) => ({
+        id: b.id,
+        user: b.get("user"),
+        days: Math.floor(
+          (now.getTime() / 1000 -
+            b.getDateTime("end").unix() -
+            b.getInt("dry_hours") * 3600) /
+            86400,
+        ),
+      }))
+      .filter((b) => b.days >= 0),
     chores: all(app, "chore_runs", "done = false && week = {:week}", "", {
       week: shared.mondayOf(today),
     }).map((r) => ({
@@ -207,6 +264,7 @@ module.exports = {
   HOUSEHOLD,
   all,
   notify,
+  tellOthers,
   present,
   userIds,
   remind,

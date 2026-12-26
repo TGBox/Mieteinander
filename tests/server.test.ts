@@ -207,3 +207,25 @@ describe("tasks", () => {
     ).toBe(403);
   });
 });
+
+describe("sign-in limit", () => {
+  it("counts every phone separately behind the HTTPS proxy", async () => {
+    const attempt = async (phone: string) => {
+      const pb = client();
+      pb.beforeSend = (url, options) => ({
+        url,
+        options: {
+          ...options,
+          headers: { ...options.headers, "X-Forwarded-For": phone },
+        },
+      });
+      return status(
+        pb.collection("users").authWithPassword("alex@example.com", "falsch"),
+      );
+    };
+    const first: number[] = [];
+    for (let i = 0; i < 11; i++) first.push(await attempt("100.64.0.1"));
+    expect(first.at(-1)).toBe(429);
+    expect(await attempt("100.64.0.2")).toBe(400);
+  });
+});

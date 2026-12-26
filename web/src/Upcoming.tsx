@@ -25,6 +25,38 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
               ? "wird morgen abgeholt, heute Abend rausstellen"
               : "wird übermorgen abgeholt",
       });
+  const missing = wg.supplies.filter((s) => s.needed);
+  if (missing.length > 0)
+    items.push({
+      key: "supplies",
+      tab: "einkauf",
+      title: "Einkaufsliste",
+      info: missing.map((s) => s.title).join(", "),
+    });
+  for (const e of [
+    ...wg.events,
+    ...wg.landlordNews.map((n) => ({ ...n, from: n.day, until: n.day })),
+  ])
+    if (e.from && e.from <= addDays(today, 2) && e.until >= today)
+      items.push({
+        key: e.id,
+        tab: "kalender",
+        title: e.title,
+        info:
+          e.from <= today
+            ? "heute"
+            : e.from === tomorrow
+              ? "morgen"
+              : "übermorgen",
+      });
+  for (const m of wg.meals)
+    if (m.day === today)
+      items.push({
+        key: m.id,
+        tab: "kochen",
+        title: `Heute gibt es ${m.title}`,
+        info: m.eaters.includes(me.id) ? "Du isst mit" : "Isst du mit?",
+      });
   for (const p of wg.payments) {
     const due = concerns(p, me.id) && nextDue(p, me.id, wg.marks, today);
     if (due && due <= addDays(today, Math.max(p.remind_days, 1)))

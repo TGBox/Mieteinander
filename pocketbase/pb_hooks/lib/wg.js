@@ -96,4 +96,12 @@ function replan(app, resetCurrentWeek) {
   });
 }
 
-module.exports = { nameOf, period, checkAbsence, stampDone, log, replan };
+module.exports = {
+  nameOf,
+  german,
+  period,
+  checkAbsence,
+  stampDone,
+  log,
+  replan,
+};

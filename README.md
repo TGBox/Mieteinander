@@ -1,6 +1,6 @@
 # Mieteinander
 
-WG-App mit Konten, Putzplan, Aufgaben, Erinnerungen, WG-Kasse, wichtigen Infos, Bus und Wetter. React und TypeScript, dazu PocketBase als Server und Datenbank.
+WG-App mit Konten, Putzplan, Aufgaben, Erinnerungen, Einkaufsliste, WG-Kasse, Kalender, Kochplan, Reservierungen, Dokumenten, Zählerständen, Bus und Wetter. React und TypeScript, dazu PocketBase als Server und Datenbank.
 
 ## Starten
 
@@ -19,7 +19,59 @@ Die Verwaltungsoberfläche liegt unter http://localhost:8091/_/. Zugang anlegen:
 docker compose exec app pocketbase superuser upsert deine@mail.de EIN-LANGES-PASSWORT --dir=/data
 ```
 
-Dort lassen sich Passwörter zurücksetzen und Sicherungen herunterladen. PocketBase sichert jede Nacht um 3 Uhr (UTC) und behält sieben Stände, allerdings auf demselben Rechner.
+Dort lassen sich Passwörter zurücksetzen und Sicherungen von Hand anlegen.
+
+### Umzug auf einen Linux-Server
+
+1. Auf dem Server [Docker Engine mit Compose](https://docs.docker.com/engine/install/) installieren.
+2. Auf dem bisherigen Rechner im Projektordner die App anhalten und die Daten einpacken:
+
+   ```
+   docker compose stop
+   docker compose run --rm app sh -c "cd /data && tar -czf backups/umzug.tar.gz --exclude=./backups ."
+   ```
+
+   Danach liegt `umzug.tar.gz` im Sicherungsordner.
+
+3. Auf dem Server die App holen. Der Sicherungsordner gehört der Benutzer-ID 1000, weil die App ohne Administratorrechte läuft:
+
+   ```
+   git clone https://github.com/TGBox/Mieteinander.git && cd Mieteinander
+   mkdir -p backups && sudo chown 1000 backups
+   ```
+
+4. `.env` vom bisherigen Rechner und `umzug.tar.gz` in `backups/` kopieren, zum Beispiel mit `scp`. In der `.env` auf dem Server `WG_BACKUP_DIR` leeren oder anpassen.
+5. Daten auspacken und starten:
+
+   ```
+   docker compose build
+   docker compose run --rm app sh -c "cd /data && tar -xzf backups/umzug.tar.gz"
+   docker compose up -d
+   ```
+
+6. Wenn auf dem Server alles da ist, bleibt die App auf dem bisherigen Rechner aus. Sonst laufen zwei getrennte Stände.
+
+### Handyzugriff mit HTTPS
+
+Dafür ist [Tailscale](https://tailscale.com/) vorbereitet, ein privates Netz für eure Geräte. Die App bekommt eine HTTPS-Adresse, die nur Geräte in diesem Netz erreichen, auch von unterwegs. Am Router muss nichts geöffnet werden.
+
+1. Bei Tailscale ein Konto anlegen und in der Verwaltung unter „DNS“ MagicDNS und HTTPS-Zertifikate einschalten. Der Name der Adresse steht danach in öffentlichen Zertifikatslisten.
+2. `docker compose --profile handy up -d` ausführen.
+3. `docker compose --profile handy logs tailscale` zeigt einen Link. Im Browser öffnen und den Server bestätigen.
+4. Tailscale auf den Handys installieren und die Mitbewohner in das Netz einladen.
+5. `https://mieteinander.<euer-netz>.ts.net` öffnen und zum Home-Bildschirm hinzufügen.
+
+### Datensicherung
+
+Jede Nacht um 3 Uhr (UTC) entsteht eine ZIP-Datei mit allen Daten und Fotos, sieben Stände bleiben erhalten. Sie liegen in `backups/` oder in dem Ordner, der in `WG_BACKUP_DIR` steht. Am besten liegt der auf einer anderen Festplatte. Die Dateien sind nicht verschlüsselt.
+
+Wiederherstellen ersetzt alle aktuellen Daten durch den Stand der Sicherung:
+
+```
+docker compose stop app
+docker compose run --rm app sh -c 'cd /data && unzip -tq backups/NAME.zip && rm -rf *.db* storage && unzip -oq backups/NAME.zip'
+docker compose up -d
+```
 
 ## So funktioniert der Putzplan
 
@@ -41,7 +93,14 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 ## WG-Kasse
 
 - Wer das WG-Konto verwaltet, trägt den Kontostand ein und beantwortet Geldanfragen. Die App überweist nichts.
+- Wer auf der Einkaufsliste Dinge abhakt und den Betrag einträgt, legt damit einen Kauf an. Vorräte bleiben danach stehen und lassen sich wieder als leer markieren.
 - Ein Einkaufsvorschlag ist angenommen, sobald mehr als die Hälfte der Anwesenden dafür ist.
+
+## Waschen, Zähler, Dokumente
+
+- Waschmaschine und Bad kann immer nur eine Person zur selben Zeit reservieren. Nach dem Waschen erinnert die App ans Abhängen, bis zu viermal im Abstand von einem Tag.
+- Ab dem zweiten Zählerstand zeigt die App den Verbrauch. Ist ein Stand niedriger als der vorige, gilt der Zähler als getauscht.
+- Dokumente öffnen nur angemeldete Personen. Auf dem Server liegen sie unverschlüsselt.
 
 ## Daten von außen
 

@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { addDays, localToday } from "../../shared/dates";
 import { type Absence, pb, type User } from "./api";
+import { Moves } from "./Moves";
 import { Avatar, Card, shortDay } from "./ui";
 import type { Run, Wg } from "./useWg";
 
@@ -158,6 +159,7 @@ export function People({ wg, run }: { wg: Wg; run: Run }) {
           <button className="primary">Dazu</button>
         </form>
       </Card>
+      <Moves wg={wg} run={run} />
     </div>
   );
 }
