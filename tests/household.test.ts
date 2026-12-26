@@ -656,6 +656,20 @@ describe("comfort", () => {
   });
 });
 
+describe("colors", () => {
+  it("accepts only colors, so nothing else ends up in the style", async () => {
+    const users = kim.collection("users");
+    const saved = await users.update(id(kim), {
+      tint: "#12ab9f",
+      accent: "#8a2459",
+      highlight: "",
+    });
+    expect(saved).toMatchObject({ tint: "#12ab9f", accent: "#8a2459" });
+    for (const tint of ["red", "#12ab9", "url(x)"])
+      expect(await status(users.update(id(kim), { tint }))).toBe(400);
+  });
+});
+
 describe("server log", () => {
   it("contains no script errors", async () => {
     const logs = await admin.logs.getList(1, 200, { filter: "level >= 8" });

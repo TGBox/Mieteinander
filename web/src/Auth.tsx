@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { messageOf, pb } from "./api";
-import { ColorPicker } from "./ui";
+import { ColorPicker, readColor } from "./Colors";
 
 export function Auth() {
   const [isNew, setIsNew] = useState(false);
@@ -22,7 +22,7 @@ export function Auth() {
           email,
           password,
           passwordConfirm: password,
-          color: text("color"),
+          ...readColor(form),
           inviteCode: text("inviteCode"),
         });
       }

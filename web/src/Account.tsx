@@ -1,6 +1,7 @@
 import { type ChangeEvent, useEffect, useState } from "react";
 import { type Kind, KINDS } from "../../shared/notices";
 import { messageOf, pb, type User } from "./api";
+import { ColorPicker, readColor, ThemeOptions } from "./Colors";
 import { type Field, RecordForm } from "./forms";
 import { toPortrait } from "./image";
 import {
@@ -10,7 +11,7 @@ import {
   pushProblem,
   signOut,
 } from "./push";
-import { Avatar, Card, ColorPicker } from "./ui";
+import { Avatar, Card } from "./ui";
 import type { Run, Wg } from "./useWg";
 
 const PERSONAL: Field[] = [
@@ -70,7 +71,7 @@ function Profile({ me, run }: { me: User; run: Run }) {
           const form = new FormData(event.currentTarget);
           void update({
             name: String(form.get("name")).trim(),
-            color: form.get("color"),
+            ...readColor(form),
           });
         }}
       >
@@ -78,7 +79,7 @@ function Profile({ me, run }: { me: User; run: Run }) {
           Name
           <input name="name" required maxLength={40} defaultValue={me.name} />
         </label>
-        <ColorPicker value={me.color} />
+        <ColorPicker key={me.color + me.tint} user={me} />
         <button className="primary">Speichern</button>
       </form>
     </Card>
@@ -295,6 +296,7 @@ export function Account({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   return (
     <div className="cards">
       <Profile me={me} run={run} />
+      <ThemeOptions me={me} run={run} />
       <NoticeOptions wg={wg} me={me} run={run} />
       <Card title="Für die WG">
         <p className="muted">

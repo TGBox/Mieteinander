@@ -20,6 +20,11 @@ export const COLORS: [Color, string][] = [
 export type User = RecordModel & {
   name: string;
   color: Color;
+  /** Own color of the person as #rrggbb. Empty means "color". */
+  tint: string;
+  /** Colors of the app for this person, empty for the usual ones */
+  accent: string;
+  highlight: string;
   avatar: string;
   phone: string;
   birthday: Day | "";

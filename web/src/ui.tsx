@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { addDays, type Day } from "../../shared/dates";
-import { type Color, COLORS, pb, type User } from "./api";
+import { pb, type User } from "./api";
+import { tintOf } from "./Colors";
 
 export function Avatar({
   user,
@@ -23,29 +24,9 @@ export function Avatar({
       />
     );
   return (
-    <span aria-hidden="true" className={className}>
+    <span aria-hidden="true" className={className} style={tintOf(user)}>
       {user ? user.name.slice(0, 1).toUpperCase() : "?"}
     </span>
-  );
-}
-
-export function ColorPicker({ value = "petrol" }: { value?: Color }) {
-  return (
-    <fieldset className="colors">
-      <legend>Deine Farbe</legend>
-      {COLORS.map(([color, label]) => (
-        <label key={color}>
-          <input
-            type="radio"
-            name="color"
-            value={color}
-            defaultChecked={color === value}
-            aria-label={label}
-          />
-          <span aria-hidden="true" className={`avatar ${color}`} />
-        </label>
-      ))}
-    </fieldset>
   );
 }
 

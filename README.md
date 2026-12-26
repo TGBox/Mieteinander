@@ -104,6 +104,11 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 - Der nächste Termin einer regelmäßigen Aufgabe zählt ab dem Tag, an dem sie wirklich erledigt wurde. Auf Wunsch ist danach die nächste anwesende Person dran.
 - Antworten einer Umfrage lassen sich nach dem Start nicht mehr ändern. Beenden und löschen kann sie nur, wer sie gestartet hat.
 
+## Farben
+
+- Unter „Dein Konto“ wählt jede Person ihre Farbe im Putzrad und an den Einträgen, die alle sehen, und die Farben der App, die nur sie selbst sieht.
+- Zu helle oder zu dunkle App-Farben passt die App so weit an, dass Text lesbar bleibt.
+
 ## Kalender-Abo und Gästezugang
 
 - Beides sind geheime Links, die ohne Anmeldung funktionieren und sich jederzeit löschen lassen. Danach sind sie sofort ungültig.

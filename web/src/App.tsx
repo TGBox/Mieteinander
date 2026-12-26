@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { localToday } from "../../shared/dates";
-import { pb } from "./api";
+import { pb, type User } from "./api";
 import { Account } from "./Account";
 import { Auth } from "./Auth";
 import { Bookings } from "./Booking";
 import { Board } from "./Board";
 import { Bus } from "./Bus";
 import { Calendar } from "./Calendar";
+import { applyTheme } from "./Colors";
 import { Documents } from "./Documents";
 import { Flat } from "./Flat";
 import { Guest } from "./Guest";
@@ -169,6 +170,12 @@ function Home({ userId }: { userId: string }) {
   }, []);
 
   const me = wg?.users.find((u) => u.id === userId);
+  // Until the data is loaded, what was saved at the last sign-in is used
+  const { accent, highlight } = me ?? (pb.authStore.record as User);
+  useLayoutEffect(() => {
+    applyTheme({ accent, highlight });
+    return () => applyTheme(null);
+  }, [accent, highlight]);
   const unread = wg?.notices.filter((n) => !n.read).length ?? 0;
   const isMore = TABS.some((t) => t.id === tab && "more" in t);
   const title =
