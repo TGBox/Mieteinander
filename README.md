@@ -119,6 +119,7 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 
 - Waschmaschine und Bad kann immer nur eine Person zur selben Zeit reservieren. Nach dem Waschen erinnert die App ans Abhängen, bis zu viermal im Abstand von einem Tag.
 - Ab dem zweiten Zählerstand zeigt die App den Verbrauch. Ist ein Stand niedriger als der vorige, gilt der Zähler als getauscht.
+- Unter „Verträge“ steht, wer welchen Vertrag abgeschlossen hat. An die Kündigungsfrist erinnert die App nur diese Personen, oder alle, wenn niemand eingetragen ist.
 - Dokumente öffnen nur angemeldete Personen. Auf dem Server liegen sie unverschlüsselt.
 
 ## Daten von außen

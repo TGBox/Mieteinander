@@ -1,8 +1,18 @@
 # Changelog
 
+## SemVer v0.12.0
+
+- 2026-12-26 (542b59f): feat: enter the address in fields and keep track of who signed which contract
+
+## SemVer v0.11.1
+
+- 2026-12-26 (1e515c6): Merge remote-tracking branch 'origin/main' into claude/project-thread-o9yel3
+- 2026-12-26 (fea156b): Merge pull request #5 from TGBox/claude/project-thread-o9yel3
+- 2026-12-26 (c7d5f6a): fix: stop PocketBase from opening its setup page in the browser
+
 ## SemVer v0.11.0
 
-- 2026-12-26 (97da225): feat: let everyone choose their own color and the colors of the app
+- 2026-12-26 (403af11): feat: let everyone choose their own color and the colors of the app
 
 ## SemVer v0.10.0
 

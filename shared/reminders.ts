@@ -31,8 +31,15 @@ export type ReminderInput = {
   routines: { id: string; title: string; assignee: string; next_on: Day }[];
   /** Everything that starts tomorrow */
   events: { id: string; title: string; time: string; link: string }[];
-  /** Documents with a deadline that has not passed */
-  deadlines: { id: string; title: string; day: Day; remind_days: number }[];
+  /** Documents and contracts with a deadline that has not passed. Without people it concerns everyone. */
+  deadlines: {
+    id: string;
+    title: string;
+    day: Day;
+    remind_days: number;
+    people: string[];
+    link: string;
+  }[];
   /** Things that should be back by now. The borrower is reminded, or the owner if it left the household. */
   loans: { id: string; title: string; user: string; back_on: Day }[];
   /** Laundry that should be dry, with full days since then */
@@ -88,7 +95,15 @@ export function dueReminders(input: ReminderInput): Notice[] {
         });
     if (!evening) continue;
 
-    for (const { id, title, day, remind_days } of input.deadlines) {
+    for (const {
+      id,
+      title,
+      day,
+      remind_days,
+      people,
+      link,
+    } of input.deadlines) {
+      if (people.length > 0 && !people.includes(person.id)) continue;
       if (day < today || today < addDays(day, -remind_days)) continue;
       // A second time right before it is too late
       const last = day <= tomorrow;
@@ -100,7 +115,7 @@ export function dueReminders(input: ReminderInput): Notice[] {
           day === today
             ? "Die Frist endet heute."
             : `Die Frist endet am ${german(day)}`,
-        link: "dokumente",
+        link,
       });
     }
 

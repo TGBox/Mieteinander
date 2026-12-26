@@ -120,10 +120,21 @@ describe("reminders", () => {
   });
 
   it("reminds of a deadline early and once more right before", () => {
-    const at = (day: string) =>
+    const at = (day: string, people: string[] = []) =>
       keys({
-        deadlines: [{ id: "d", title: "Vertrag", day, remind_days: 30 }],
+        deadlines: [
+          {
+            id: "d",
+            title: "Vertrag",
+            day,
+            remind_days: 30,
+            people,
+            link: "vertraege",
+          },
+        ],
       });
+    expect(at("2026-04-03", ["b"])).toEqual([]);
+    expect(at("2026-04-03", ["a", "b"])).toHaveLength(1);
     expect(at("2026-04-04")).toEqual([]);
     expect(at("2026-04-03")).toEqual(["deadline:d:2026-04-03:before"]);
     expect(at("2026-03-05")).toEqual(["deadline:d:2026-03-05:last"]);

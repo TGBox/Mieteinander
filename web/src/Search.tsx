@@ -43,11 +43,22 @@ function entriesOf(wg: Wg): Entry[] {
       title: d.title,
       text: join(d.deadline && `Frist ${shortDay(d.deadline)}`, d.note),
     })),
+    ...list("vertraege", wg.contracts, (c) => ({
+      title: c.title,
+      text: join(
+        "Vertrag",
+        ...c.holders.map(name),
+        c.outside,
+        c.provider,
+        c.number && `Nr. ${c.number}`,
+        c.note,
+      ),
+    })),
     ...list("wg", wg.users, (u) => ({
       title: u.name,
       text: join(u.phone, u.about, u.emergency_name, u.emergency_phone),
     })),
-    ...place("infos", "Unsere Adresse", home?.address),
+    ...place("infos", "Unsere Anschrift", home?.address),
     ...place("infos", "WLAN", home?.wifi_name),
     ...place("pinnwand", "Hausregeln", home?.rules),
     ...list("aufgaben", wg.tasks, (t) => ({

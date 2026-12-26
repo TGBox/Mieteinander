@@ -96,6 +96,15 @@ function entriesOf(wg: Wg, me: User, run: Run, page: Day[]): Entry[] {
         info: "Frist",
         color: "duty" as const,
       })),
+    ...wg.contracts
+      .filter((c) => c.cancel_by)
+      .map((c) => ({
+        key: c.id,
+        ...one(c.cancel_by),
+        title: `${c.title} kündigen`,
+        info: "Frist",
+        color: "duty" as const,
+      })),
     ...wg.moves.map((m) => ({
       key: m.id,
       ...one(m.day),

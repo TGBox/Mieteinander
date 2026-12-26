@@ -8,6 +8,7 @@ import { Board } from "./Board";
 import { Bus } from "./Bus";
 import { Calendar } from "./Calendar";
 import { applyTheme } from "./Colors";
+import { Contracts } from "./Contracts";
 import { Documents } from "./Documents";
 import { Flat } from "./Flat";
 import { Guest } from "./Guest";
@@ -83,6 +84,12 @@ const TABS = [
     id: "dokumente",
     label: "Dokumente & Zähler",
     icon: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
+    more: true,
+  },
+  {
+    id: "vertraege",
+    label: "Verträge",
+    icon: "M5 3h14v18H5zM8 8h8M8 12h8M8 17c1.5-2 2.5-2 3.5 0s2 1 4-1",
     more: true,
   },
   {
@@ -247,6 +254,7 @@ function Home({ userId }: { userId: string }) {
         )}
         {wg && me && tab === "kochen" && <Meals wg={wg} me={me} run={run} />}
         {wg && tab === "dokumente" && <Documents wg={wg} run={run} />}
+        {wg && tab === "vertraege" && <Contracts wg={wg} run={run} />}
         {wg && tab === "verleih" && <Loans wg={wg} run={run} />}
         {wg && me && tab === "pinnwand" && <Board wg={wg} me={me} run={run} />}
         {wg && tab === "statistik" && <Stats wg={wg} />}

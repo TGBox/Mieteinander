@@ -127,14 +127,28 @@ function remind(app) {
         link: "wohnung",
       })),
     ],
-    deadlines: all(app, "documents", "deadline >= {:today}", "", {
-      today,
-    }).map((d) => ({
-      id: d.id,
-      title: d.get("title"),
-      day: d.get("deadline"),
-      remind_days: d.getInt("remind_days"),
-    })),
+    deadlines: [
+      ...all(app, "documents", "deadline >= {:today}", "", { today }).map(
+        (d) => ({
+          id: d.id,
+          title: d.get("title"),
+          day: d.get("deadline"),
+          remind_days: d.getInt("remind_days"),
+          people: [],
+          link: "dokumente",
+        }),
+      ),
+      ...all(app, "contracts", "cancel_by >= {:today}", "", { today }).map(
+        (c) => ({
+          id: c.id,
+          title: `${c.get("title")} kündigen`,
+          day: c.get("cancel_by"),
+          remind_days: c.getInt("remind_days"),
+          people: c.getStringSlice("holders"),
+          link: "vertraege",
+        }),
+      ),
+    ],
     loans: all(
       app,
       "loans",

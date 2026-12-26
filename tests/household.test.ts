@@ -106,6 +106,7 @@ describe("rights", () => {
       "pins",
       "guest_links",
       "calendar_links",
+      "contracts",
     ])
       expect((await stranger.collection(name).getList()).totalItems, name).toBe(
         0,
@@ -653,6 +654,44 @@ describe("comfort", () => {
     expect(text).not.toContain("Fremdes");
     await links.delete(link.id);
     expect((await fetch(url)).status).toBe(404);
+  });
+});
+
+describe("address and contracts", () => {
+  it("puts the address together from its parts", async () => {
+    const household = kim.collection("household");
+    const saved = await household.update(HOME, {
+      street: "Musterstraße",
+      house_number: "1",
+      zip: "01234",
+      city: "Musterstadt",
+    });
+    expect(saved.address).toBe("Musterstraße 1\n01234 Musterstadt");
+    // Other changes leave it alone
+    const later = await household.update(HOME, { rules: "Leise sein" });
+    expect(later.address).toBe(saved.address);
+    expect(await status(household.update(HOME, { zip: "123" }))).toBe(400);
+    const parts = { street: "", house_number: "", zip: "", city: "" };
+    expect((await household.update(HOME, parts)).address).toBe("");
+  });
+
+  it("reminds only those who signed a contract", async () => {
+    const contracts = kim.collection("contracts");
+    const contract = await contracts.create({
+      title: "Internet",
+      holders: [id(alex)],
+      number: "K-123",
+      cancel_by: addDays(today, 10),
+      remind_days: 30,
+    });
+    await cron("erinnerungen");
+    const about = async (pb: PocketBase) =>
+      (await notices(pb, "deadline")).filter((n) =>
+        n.title.includes("Internet kündigen"),
+      );
+    expect(await about(alex)).toMatchObject([{ link: "vertraege" }]);
+    expect(await about(robin)).toEqual([]);
+    expect((await contracts.getOne(contract.id)).holders).toEqual([id(alex)]);
   });
 });
 

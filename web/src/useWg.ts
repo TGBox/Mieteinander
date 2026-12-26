@@ -10,6 +10,7 @@ import {
   type Chore,
   type ChoreRun,
   type Contact,
+  type Contract,
   type Damage,
   type Dish,
   type Fact,
@@ -71,6 +72,7 @@ export type Wg = {
   damages: Damage[];
   landlordNews: LandlordNews[];
   documents: HouseDocument[];
+  contracts: Contract[];
   meters: Meter[];
   readings: MeterReading[];
   bookings: Booking[];
@@ -148,6 +150,7 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   damages: ["damages", all("damages", "-created")],
   landlordNews: ["landlord_news", all("landlord_news", "-created")],
   documents: ["documents", all("documents", "title")],
+  contracts: ["contracts", all("contracts", "title")],
   meters: ["meters", all("meters")],
   readings: ["readings", all("readings", "-day")],
   bookings: [

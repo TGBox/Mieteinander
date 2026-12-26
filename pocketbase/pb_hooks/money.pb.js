@@ -111,6 +111,15 @@ onRecordUpdateRequest((e) => {
     throw new ForbiddenError(
       `Das Konto kann nur ${wg.nameOf(e.app, before)} weitergeben.`,
     );
+  // The parts are what people enter, the whole address is what everything else shows
+  const shared = require(`${__hooks}/lib/shared.js`);
+  const parts = {};
+  let moved = false;
+  for (const field of shared.ADDRESS_FIELDS) {
+    parts[field] = e.record.get(field);
+    if (parts[field] !== e.record.original().get(field)) moved = true;
+  }
+  if (moved) e.record.set("address", shared.formatAddress(parts));
   e.next();
   if (before !== after)
     wg.log(
