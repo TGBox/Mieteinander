@@ -1,8 +1,14 @@
 # Changelog
 
+## SemVer v0.12.0
+
+- 2026-12-26 (542b59f): feat: enter the address in fields and keep track of who signed which contract
+
 ## SemVer v0.11.1
 
-- 2026-12-26 (5cb4d33): fix: stop PocketBase from opening its setup page in the browser
+- 2026-12-26 (1e515c6): Merge remote-tracking branch 'origin/main' into claude/project-thread-o9yel3
+- 2026-12-26 (fea156b): Merge pull request #5 from TGBox/claude/project-thread-o9yel3
+- 2026-12-26 (c7d5f6a): fix: stop PocketBase from opening its setup page in the browser
 
 ## SemVer v0.11.0
 

@@ -27,6 +27,8 @@ export type Field = {
   placeholder?: string;
   /** Value and label. "pick" saves numbers, "choice" saves text. */
   options?: [number | string, string][];
+  /** "people": nobody ticked means nobody. Otherwise it means everyone. */
+  exact?: boolean;
   /** What "user" shows if nobody is chosen */
   empty?: string;
 };
@@ -62,7 +64,9 @@ function Input({
               type="checkbox"
               name={name}
               value={u.id}
-              defaultChecked={chosen.length === 0 || chosen.includes(u.id)}
+              defaultChecked={
+                (chosen.length === 0 && !field.exact) || chosen.includes(u.id)
+              }
             />
             {u.name}
           </label>
@@ -116,14 +120,14 @@ function Input({
 /** Reads the form. Returns a message instead if an amount cannot be understood. */
 function read(form: FormData, fields: Field[], users: User[]): Values | string {
   const values: Values = {};
-  for (const { name, type, label, required } of fields) {
+  for (const { name, type, label, required, exact } of fields) {
     const text = String(form.get(name) ?? "").trim();
     if (type === "check") values[name] = form.has(name);
     else if (type === "pick") values[name] = Number(text);
     else if (type === "people") {
       const people = form.getAll(name);
       // Empty means everyone, so that people who move in later are included
-      values[name] = people.length === users.length ? [] : people;
+      values[name] = people.length === users.length && !exact ? [] : people;
     } else if (type === "euro") {
       const cents = text ? parseEuro(text) : 0;
       if (cents === null || (required && cents <= 0) || cents < 0)

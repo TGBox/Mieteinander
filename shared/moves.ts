@@ -21,6 +21,7 @@ const OUT = [
   "Kaution abgerechnet",
   "Ausgeliehenes zurückgegeben",
   "Dauerauftrag für die Miete beendet",
+  "Eigene Verträge übergeben oder gekündigt (siehe Verträge)",
   "Wohnsitz umgemeldet und Nachsendeauftrag gestellt",
   "Name von Klingel und Briefkasten entfernt",
 ];

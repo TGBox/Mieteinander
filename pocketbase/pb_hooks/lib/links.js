@@ -80,6 +80,12 @@ function calendar(app, token) {
       ...from("documents", "deadline >= {:since}").map((r) =>
         on(r, "deadline", `Frist: ${r.get("title")}`),
       ),
+      ...from("contracts", "cancel_by >= {:since}")
+        .filter((r) => {
+          const holders = r.getStringSlice("holders");
+          return holders.length === 0 || holders.includes(me);
+        })
+        .map((r) => on(r, "cancel_by", `${r.get("title")} kündigen`)),
       ...from("moves", "day >= {:since}").map((r) =>
         on(
           r,

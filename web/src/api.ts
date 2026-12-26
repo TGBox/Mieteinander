@@ -1,4 +1,5 @@
 import PocketBase, { ClientResponseError, type RecordModel } from "pocketbase";
+import type { Address } from "../../shared/address";
 import type { Reading } from "../../shared/meters";
 import type { Day } from "../../shared/dates";
 import type { RentItem } from "../../shared/money";
@@ -75,18 +76,20 @@ export type Notice = RecordModel & {
   read: boolean;
   created: string;
 };
-export type Household = RecordModel & {
-  address: string;
-  lat: number;
-  lon: number;
-  /** SWU stop numbers, separated by commas */
-  bus_stops: string;
-  wifi_name: string;
-  wifi_password: string;
-  wifi_security: Security;
-  bank_manager: string;
-  rules: string;
-};
+export type Household = RecordModel &
+  Address & {
+    /** Put together by the server from the parts above */
+    address: string;
+    lat: number;
+    lon: number;
+    /** SWU stop numbers, separated by commas */
+    bus_stops: string;
+    wifi_name: string;
+    wifi_password: string;
+    wifi_security: Security;
+    bank_manager: string;
+    rules: string;
+  };
 export type Contact = RecordModel & {
   name: string;
   phone: string;
@@ -179,6 +182,22 @@ export type HouseDocument = RecordModel & {
   deadline: Day | "";
   remind_days: number;
   files: string[];
+};
+export type Contract = RecordModel & {
+  title: string;
+  provider: string;
+  holders: string[];
+  /** Someone without an account */
+  outside: string;
+  number: string;
+  amount: number;
+  every: number;
+  starts_on: Day | "";
+  ends_on: Day | "";
+  cancel_by: Day | "";
+  remind_days: number;
+  document: string;
+  note: string;
 };
 export type Meter = RecordModel & {
   title: string;
