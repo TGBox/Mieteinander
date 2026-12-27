@@ -3,7 +3,7 @@ import { createECDH, randomBytes } from "node:crypto";
 import type PocketBase from "pocketbase";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { addDays, localToday } from "../shared/dates";
-import { id, startServer, status } from "./helpers";
+import { id, scriptErrors, startServer, status } from "./helpers";
 
 const PUSH_PORT = 8125;
 const PUSH_URL = `http://127.0.0.1:${PUSH_PORT}/`;
@@ -107,6 +107,7 @@ describe("rights", () => {
       "guest_links",
       "calendar_links",
       "contracts",
+      "places",
     ])
       expect((await stranger.collection(name).getList()).totalItems, name).toBe(
         0,
@@ -711,10 +712,7 @@ describe("colors", () => {
 
 describe("server log", () => {
   it("contains no script errors", async () => {
-    const logs = await admin.logs.getList(1, 200, { filter: "level >= 8" });
-    const errors = logs.items
-      .map((l) => `${l.message} ${JSON.stringify(l.data)}`)
-      .filter((l) => /TypeError|ReferenceError|GoError|cron/i.test(l));
+    const errors = await scriptErrors(admin, 8);
     expect(errors).toEqual([]);
   });
 });

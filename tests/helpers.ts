@@ -30,6 +30,17 @@ export const account = (
   inviteCode,
 });
 
+/** Script errors and failed jobs. The server writes its log only after three quiet seconds. */
+export async function scriptErrors(admin: PocketBase, level: number) {
+  await new Promise((r) => setTimeout(r, 3500));
+  const logs = await admin.logs.getList(1, 500, {
+    filter: `level >= ${level}`,
+  });
+  return logs.items
+    .map((l) => `${l.message} ${JSON.stringify(l.data)}`)
+    .filter((l) => /TypeError|ReferenceError|GoError|cron|\w failed \{/.test(l));
+}
+
 /** Starts a real PocketBase with an empty database. POCKETBASE_BIN points to the binary from server/. */
 export async function startServer(
   port: number,
@@ -46,7 +57,15 @@ export async function startServer(
     `--hooksDir=${dir}/pb_hooks`,
     `--migrationsDir=${dir}/pb_migrations`,
   ];
-  const options = { env: { ...process.env, WG_INVITE_CODE: CODE, ...env } };
+  const options = {
+    env: {
+      ...process.env,
+      WG_INVITE_CODE: CODE,
+      // Nothing listens here, so tests never ask a real service
+      WG_OUTSIDE_TEST_URL: "http://127.0.0.1:9",
+      ...env,
+    },
+  };
   spawnSync(bin, ["superuser", "upsert", ...ADMIN, ...flags], options);
   const server: ChildProcess = spawn(
     bin,

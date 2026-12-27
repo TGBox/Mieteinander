@@ -1,12 +1,15 @@
 /** Everything the PocketBase hooks use from shared/. Compiled to pb_hooks/lib/shared.js. */
 export { addDays, localToday, mondayOf } from "./dates";
 export { formatEuro } from "./money";
-export { ADDRESS_FIELDS, formatAddress } from "./address";
+export { ADDRESS_FIELDS, formatAddress, splitAddress } from "./address";
+export { isUlm, partOfStreet, streetKey, toWasteDates } from "./collection";
+export { toEvents } from "./events";
 export { toCalendar } from "./feed";
 export { choicesOf, linesOf } from "./lists";
 export { moveChecklist } from "./moves";
 export { type Kind, KINDS, wasteLabel } from "./notices";
 export { dueDays } from "./payments";
+export { homeOf, placesQuery, streetsQuery, toPlaces } from "./places";
 export { buildPlan, isAvailable } from "./planner";
 export { dueReminders } from "./reminders";
 export { toStop } from "./transit";

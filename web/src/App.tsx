@@ -10,12 +10,14 @@ import { Calendar } from "./Calendar";
 import { applyTheme } from "./Colors";
 import { Contracts } from "./Contracts";
 import { Documents } from "./Documents";
+import { Events } from "./Events";
 import { Flat } from "./Flat";
 import { Guest } from "./Guest";
 import { Infos } from "./Infos";
 import { Loans } from "./Loans";
 import { Meals } from "./Meals";
 import { Money } from "./Money";
+import { Nearby } from "./Nearby";
 import { Notices } from "./Notices";
 import { People } from "./People";
 import { Plan } from "./Plan";
@@ -102,6 +104,18 @@ const TABS = [
     id: "bus",
     label: "Bus",
     icon: "M5 5h14v12H5zM5 11h14M8 17v3M16 17v3M8 14h.5M15.5 14h.5",
+    more: true,
+  },
+  {
+    id: "umgebung",
+    label: "In der Nähe",
+    icon: "M12 21c4-5 7-8 7-12a7 7 0 0 0-14 0c0 4 3 7 7 12M12 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5",
+    more: true,
+  },
+  {
+    id: "veranstaltungen",
+    label: "Partys & Events",
+    icon: "M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0",
     more: true,
   },
   {
@@ -260,6 +274,8 @@ function Home({ userId }: { userId: string }) {
         {wg && tab === "statistik" && <Stats wg={wg} />}
         {wg && tab === "suche" && <Search wg={wg} areas={TABS} />}
         {wg && tab === "bus" && <Bus wg={wg} run={run} />}
+        {wg && tab === "umgebung" && <Nearby wg={wg} run={run} />}
+        {wg && tab === "veranstaltungen" && <Events wg={wg} run={run} />}
         {wg && tab === "wetter" && <Weather wg={wg} />}
         {wg && me && tab === "konto" && <Account wg={wg} me={me} run={run} />}
         {wg && tab === "mitteilungen" && <Notices wg={wg} run={run} />}

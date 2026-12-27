@@ -1,8 +1,13 @@
 # Changelog
 
+## SemVer v0.13.0
+
+- 2026-12-27 (bf3d8ec): feat: fetch collection dates, nearby places and city events by itself
+
 ## SemVer v0.12.0
 
-- 2026-12-26 (542b59f): feat: enter the address in fields and keep track of who signed which contract
+- 2026-12-26 (fe828c4): Merge pull request #6 from TGBox/claude/project-thread-o9yel3
+- 2026-12-26 (056039c): feat: enter the address in fields and keep track of who signed which contract
 
 ## SemVer v0.11.1
 
