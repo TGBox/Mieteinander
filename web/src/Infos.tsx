@@ -9,7 +9,7 @@ import { Avatar, Card, Check, fullDay, shortDay } from "./ui";
 import type { Run, Wg } from "./useWg";
 import { Waste } from "./Waste";
 
-const Phone = ({ number }: { number: string }) => (
+export const Phone = ({ number }: { number: string }) => (
   <a href={`tel:${number.replace(/[^\d+]/g, "")}`}>{number}</a>
 );
 

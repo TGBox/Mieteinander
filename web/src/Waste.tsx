@@ -2,8 +2,8 @@ import { type ChangeEvent, type FormEvent, useState } from "react";
 import { addDays, type Day, localToday } from "../../shared/dates";
 import { readWasteCalendar } from "../../shared/ics";
 import { WASTE, type WasteKind, wasteLabel } from "../../shared/notices";
-import { Hint, pb } from "./api";
-import { Card, DeleteButton, weekday } from "./ui";
+import { feedOf, Hint, pb } from "./api";
+import { Card, DeleteButton, fullDay, weekday, when } from "./ui";
 import type { Run, Wg } from "./useWg";
 
 type Entry = { kind: WasteKind; date: Day };
@@ -18,6 +18,44 @@ async function inBatches<T>(
     items.slice(i, i + BATCH).forEach((item) => add(batch, item));
     await batch.send();
   }
+}
+
+/** Says where the dates come from, or what is missing so that they come by themselves */
+function Source({ wg }: { wg: Wg }) {
+  const feed = feedOf(wg.feeds, "waste");
+  if (!feed)
+    return (
+      <p className="muted">
+        {wg.household[0]?.address
+          ? "Der Server holt die Termine für eure Anschrift gerade ab. Das dauert etwa eine Minute."
+          : "Tragt eure Anschrift ein, dann holt sich der Server die Termine selbst. Das geht für Adressen in Ulm."}
+      </p>
+    );
+  const { state, until } = feed.data;
+  return (
+    <p className="muted">
+      {state === "ok" && (
+        <>
+          Automatisch von den{" "}
+          <a
+            href="https://www.ebu-ulm.de/abfall/abfuhrkalender.php"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Entsorgungsbetrieben Ulm
+          </a>
+          , zuletzt geprüft {when(feed.fetched)}. Bekannt bis{" "}
+          {until && fullDay(until)}.
+        </>
+      )}
+      {state === "street" &&
+        "Eure Straße steht nicht im Kalender der Entsorgungsbetriebe Ulm. Prüft bitte die Schreibweise der Anschrift."}
+      {state === "number" &&
+        "In eurer Straße gelten je nach Hausnummer andere Termine, und eure Nummer passt zu keinem Abschnitt. Prüft bitte die Hausnummer."}
+      {state === "elsewhere" &&
+        "Automatisch geht es nur für Adressen in Ulm. Die meisten Entsorger bieten auf ihrer Website einen Abfuhrkalender als .ics-Datei an."}
+    </p>
+  );
 }
 
 export function Waste({ wg, run }: { wg: Wg; run: Run }) {
@@ -77,14 +115,11 @@ export function Waste({ wg, run }: { wg: Wg; run: Run }) {
 
   return (
     <Card title="Müllabfuhr">
-      {wg.waste.length === 0 && (
-        <p className="muted">
-          Noch keine Termine. Die meisten Entsorger bieten auf ihrer Website
-          einen Abfuhrkalender als .ics-Datei an.
-        </p>
-      )}
+      <Source wg={wg} />
       {kinds.map((kind) => {
         const dates = wg.waste.filter((w) => w.kind === kind);
+        // Fetched dates would only come back
+        const own = dates.filter((w) => !w.source);
         return (
           <div className="row" key={kind}>
             <span className={`bin ${kind}`} aria-hidden="true" />
@@ -97,16 +132,18 @@ export function Waste({ wg, run }: { wg: Wg; run: Run }) {
                   .join(" · ")}
               </small>
             </div>
-            <DeleteButton
-              what={`Alle Termine für ${wasteLabel(kind)}`}
-              onDelete={() =>
-                run(() =>
-                  inBatches(dates, (batch, d) =>
-                    batch.collection("waste_dates").delete(d.id),
-                  ),
-                )
-              }
-            />
+            {own.length > 0 && (
+              <DeleteButton
+                what={`Eingetragene Termine für ${wasteLabel(kind)}`}
+                onDelete={() =>
+                  run(() =>
+                    inBatches(own, (batch, d) =>
+                      batch.collection("waste_dates").delete(d.id),
+                    ),
+                  )
+                }
+              />
+            )}
           </div>
         );
       })}

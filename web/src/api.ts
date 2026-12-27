@@ -1,5 +1,8 @@
 import PocketBase, { ClientResponseError, type RecordModel } from "pocketbase";
 import type { Address } from "../../shared/address";
+import type { WasteState } from "../../shared/collection";
+import type { CityEvent } from "../../shared/events";
+import type { Nearby, PlaceKind } from "../../shared/places";
 import type { Reading } from "../../shared/meters";
 import type { Day } from "../../shared/dates";
 import type { RentItem } from "../../shared/money";
@@ -98,7 +101,12 @@ export type Contact = RecordModel & {
 };
 export type Fact = RecordModel & { label: string; value: string };
 export type Rent = RecordModel & RentItem & { title: string; note: string };
-export type WasteDate = RecordModel & { kind: WasteKind; date: Day };
+export type WasteDate = RecordModel & {
+  kind: WasteKind;
+  date: Day;
+  /** Empty if somebody entered it, otherwise fetched by the server */
+  source: string;
+};
 export type PaymentRecord = RecordModel & Payment & { note: string };
 export type PaymentMark = RecordModel & Mark;
 export type Category =
@@ -137,10 +145,29 @@ export type Vote = RecordModel & {
   user: string;
   yes: boolean;
 };
+/** What the server collects from outside, by name */
+export type FeedData = {
+  weather: WeatherDay[];
+  waste: WasteState;
+  places: Nearby;
+  events: CityEvent[];
+};
 export type Feed = RecordModel & {
-  name: string;
-  data: WeatherDay[];
+  name: keyof FeedData;
+  data: unknown;
   fetched: string;
+};
+export const feedOf = <K extends keyof FeedData>(feeds: Feed[], name: K) =>
+  feeds.find((f) => f.name === name) as
+    (Feed & { data: FeedData[K] }) | undefined;
+
+/** Added by the household itself */
+export type OwnPlace = RecordModel & {
+  name: string;
+  kind: PlaceKind;
+  phone: string;
+  website: string;
+  note: string;
 };
 
 export type Supply = RecordModel & {

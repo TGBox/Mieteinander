@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { formatEuro } from "../../shared/money";
 import { search } from "../../shared/search";
+import { feedOf } from "./api";
 import { Card, shortDay } from "./ui";
 import type { Wg } from "./useWg";
 
@@ -108,6 +109,18 @@ function entriesOf(wg: Wg): Entry[] {
         l.outside,
         l.returned ? "zurück" : "noch verliehen",
       ),
+    })),
+    ...list("umgebung", wg.places, (p) => ({
+      title: p.name,
+      text: join(p.phone, p.note),
+    })),
+    ...list("umgebung", feedOf(wg.feeds, "places")?.data.places ?? [], (p) => ({
+      title: p.name,
+      text: join(p.address, p.phone, p.hours),
+    })),
+    ...list("veranstaltungen", feedOf(wg.feeds, "events")?.data ?? [], (e) => ({
+      title: e.title,
+      text: join(shortDay(e.day), e.place),
     })),
     ...list("wg", wg.moves, (m) => ({
       title: m.name,

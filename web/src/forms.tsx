@@ -13,7 +13,9 @@ export type Field = {
   type?:
     | "text"
     | "tel"
+    | "url"
     | "date"
+    | "time"
     | "area"
     | "euro"
     | "number"

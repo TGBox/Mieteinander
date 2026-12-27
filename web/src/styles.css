@@ -838,6 +838,41 @@ nav a.desktop {
 .bin.yellow {
   background: #ffd23f;
 }
+.bin.tree {
+  background: #2c7a3f;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+.links a,
+.links .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0;
+}
+.clock {
+  flex: none;
+  width: 56px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choices button {
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--ink);
+  background: var(--ground);
+}
+.choices button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--accent);
+}
 .qr {
   width: 200px;
   align-self: center;

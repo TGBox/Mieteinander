@@ -1,10 +1,11 @@
-export type WasteKind = "rest" | "bio" | "paper" | "yellow";
+export type WasteKind = "rest" | "bio" | "paper" | "yellow" | "tree";
 
 export const WASTE: { kind: WasteKind; label: string }[] = [
   { kind: "rest", label: "Restmüll" },
   { kind: "bio", label: "Biomüll" },
   { kind: "paper", label: "Papiermüll" },
   { kind: "yellow", label: "Gelber Sack" },
+  { kind: "tree", label: "Christbaum" },
 ];
 export const wasteLabel = (kind: string) =>
   WASTE.find((w) => w.kind === kind)?.label ?? kind;
@@ -15,6 +16,7 @@ export const KINDS = [
   { kind: "waste_bio", group: "Müllabfuhr", label: "Biomüll" },
   { kind: "waste_paper", group: "Müllabfuhr", label: "Papiermüll" },
   { kind: "waste_yellow", group: "Müllabfuhr", label: "Gelber Sack" },
+  { kind: "waste_tree", group: "Müllabfuhr", label: "Christbaum" },
   {
     kind: "chore",
     group: "Putzen und Aufgaben",

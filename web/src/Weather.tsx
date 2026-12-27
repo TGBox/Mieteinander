@@ -1,6 +1,7 @@
 import { addDays, localToday } from "../../shared/dates";
 import { wasteLabel } from "../../shared/notices";
 import { hints, type Sky, sky } from "../../shared/weather";
+import { feedOf } from "./api";
 import { Card, longDay, when } from "./ui";
 import type { Wg } from "./useWg";
 
@@ -18,7 +19,7 @@ const ICONS: Record<Sky, string> = {
 /** Today and tomorrow for the start page */
 export function WeatherCard({ wg }: { wg: Wg }) {
   const today = localToday();
-  const days = (wg.feeds.find((f) => f.name === "weather")?.data ?? [])
+  const days = (feedOf(wg.feeds, "weather")?.data ?? [])
     .filter((d) => d.date >= today)
     .slice(0, 2);
   if (days.length === 0) return null;
@@ -47,7 +48,7 @@ export function WeatherCard({ wg }: { wg: Wg }) {
 
 export function Weather({ wg }: { wg: Wg }) {
   const today = localToday();
-  const feed = wg.feeds.find((f) => f.name === "weather");
+  const feed = feedOf(wg.feeds, "weather");
   const days = (feed?.data ?? []).filter((d) => d.date >= today);
 
   if (days.length === 0)

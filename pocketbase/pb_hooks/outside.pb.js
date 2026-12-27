@@ -17,3 +17,16 @@ routerAdd(
 cronAdd("wetter", "* * * * *", () => {
   require(`${__hooks}/lib/outside.js`).updateWeather($app);
 });
+
+// A new address is picked up within a minute. How often each service is asked is set in lib/outside.js.
+cronAdd("abfuhr", "* * * * *", () => {
+  require(`${__hooks}/lib/outside.js`).updateWaste($app);
+});
+
+cronAdd("umgebung", "* * * * *", () => {
+  require(`${__hooks}/lib/outside.js`).updatePlaces($app);
+});
+
+cronAdd("veranstaltungen", "* * * * *", () => {
+  require(`${__hooks}/lib/outside.js`).updateEvents($app);
+});

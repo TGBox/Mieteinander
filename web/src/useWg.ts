@@ -30,6 +30,7 @@ import {
   type NoticeSettings,
   type PaymentMark,
   type PaymentRecord,
+  type OwnPlace,
   type Pin,
   type Poll,
   type PollVote,
@@ -88,6 +89,7 @@ export type Wg = {
   pins: Pin[];
   guestLinks: GuestLink[];
   calendarLinks: CalendarLink[];
+  places: OwnPlace[];
 };
 
 const since = () => addDays(mondayOf(localToday()), -28);
@@ -179,6 +181,7 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   pins: ["pins", latest("pins", 50)],
   guestLinks: ["guest_links", all("guest_links")],
   calendarLinks: ["calendar_links", all("calendar_links", "id")],
+  places: ["places", all("places", "name")],
 };
 const KEYS = Object.keys(SOURCES) as (keyof Wg)[];
 

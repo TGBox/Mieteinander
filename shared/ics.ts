@@ -5,6 +5,7 @@ const WORDS: [WasteKind, RegExp][] = [
   ["yellow", /gelb|wertstoff|leichtverpackung|verpackung|lvp/i],
   ["paper", /papier|pappe|blaue tonne/i],
   ["bio", /bio|braune tonne/i],
+  ["tree", /(christ|weihnachts|tannen)b(aum|äum)/i],
   [
     "rest",
     /rest(müll|muell|abfall|tonne|stoff)|hausmüll|hausmuell|graue tonne|schwarze tonne/i,

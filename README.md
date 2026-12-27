@@ -1,6 +1,6 @@
 # Mieteinander
 
-WG-App mit Konten, Putzplan, Aufgaben, Erinnerungen, Einkaufsliste, WG-Kasse, Kalender, Kochplan, Reservierungen, Dokumenten, Zählerständen, Bus und Wetter. React und TypeScript, dazu PocketBase als Server und Datenbank.
+WG-App mit Konten, Putzplan, Aufgaben, Erinnerungen, Einkaufsliste, WG-Kasse, Kalender, Kochplan, Reservierungen, Dokumenten, Zählerständen, Bus, Wetter, Müllabfuhr, Geschäften in der Nähe und Veranstaltungen. React und TypeScript, dazu PocketBase als Server und Datenbank.
 
 ## Starten
 
@@ -88,6 +88,7 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 - Jede Person stellt unter „Dein Konto“ ein, woran sie erinnert wird, ab welcher Uhrzeit und in welcher Ruhezeit nichts kommen soll.
 - Alles landet unter der Glocke in der App. Zusätzlich kann jedes Gerät Push-Nachrichten einschalten.
 - Push geht nur über HTTPS oder auf dem Rechner, auf dem die App läuft (`localhost`). Auf dem iPhone muss die App auf dem Home-Bildschirm liegen.
+- Die Termine der Müllabfuhr holt der Server in Ulm selbst, sobald die Anschrift eingetragen ist, und prüft sie täglich. Von Hand Eingetragenes bleibt dabei stehen.
 - An die Müllabfuhr erinnert die App am Abend vorher. War der Server da aus, holt sie es bis 9 Uhr nach.
 
 ## WG-Kasse
@@ -124,10 +125,15 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 
 ## Daten von außen
 
-| Dienst                                | Wofür            | Lizenz                           |
-| ------------------------------------- | ---------------- | -------------------------------- |
-| [SWU](https://api.swu.de/mobility/)   | Abfahrten in Ulm | CC0                              |
-| [Open-Meteo](https://open-meteo.com/) | Wetter           | CC BY 4.0, nur nicht kommerziell |
+| Dienst                                                                                   | Wofür                 | Lizenz                           |
+| ---------------------------------------------------------------------------------------- | --------------------- | -------------------------------- |
+| [SWU](https://api.swu.de/mobility/)                                                      | Abfahrten in Ulm      | CC0                              |
+| [Open-Meteo](https://open-meteo.com/)                                                    | Wetter                | CC BY 4.0, nur nicht kommerziell |
+| [Entsorgungsbetriebe Ulm](https://www.ebu-ulm.de/abfall/abfuhrkalender.php) über AWIDO   | Abfuhrtermine         | keine Angabe                     |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) über Overpass                   | Geschäfte in der Nähe | ODbL                             |
+| [Stadt Ulm](https://datenhub.ulm.de/ckan/dataset/veranstaltungsdaten-in-ulm-und-neu-ulm) | Veranstaltungen       | CC0                              |
+
+Was die Dienste über euch erfahren: Beim Abfuhrkalender ruft der Server die ganze Straßenliste ab und fragt dann die Termine eurer Straße. Für die Umgebung schickt er nur die Postleitzahl und eine auf etwa einen Kilometer gerundete Position, die Entfernungen rechnet er selbst aus. Bei der Stadt Ulm und der SWU fragt er ohne Anschrift. Wann er welchen Dienst fragt, steht in `pocketbase/pb_hooks/lib/outside.js`.
 
 Die Haltestellen beim ersten Start kommen aus `WG_BUS_STOPS` in der `.env`. Danach ändert ihr sie in der App unter „Bus“.
 
