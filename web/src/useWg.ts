@@ -25,6 +25,7 @@ import {
   type GuestLink,
   type HouseDocument,
   type Household,
+  type Landlord,
   type LandlordNews,
   type Loan,
   type MailCheck,
@@ -37,6 +38,7 @@ import {
   type MoveItem,
   type Notice,
   type NoticeSettings,
+  type PasswordReset,
   type PaymentMark,
   type PaymentRecord,
   type OwnPlace,
@@ -50,6 +52,7 @@ import {
   type Rent,
   type Routine,
   type RuleHint,
+  type Stash,
   type Supply,
   type Task,
   type User,
@@ -110,6 +113,9 @@ export type Wg = {
   gatheringNotes: GatheringNote[];
   agendaItems: AgendaItem[];
   agendaComments: AgendaComment[];
+  landlords: Landlord[];
+  stashes: Stash[];
+  passwordResets: PasswordReset[];
 };
 
 const since = () => addDays(mondayOf(localToday()), -28);
@@ -159,7 +165,7 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   marks: [
     "payment_marks",
     all("payment_marks", "due", () =>
-      pb.filter("due >= {:since}", { since: addDays(localToday(), -40) }),
+      pb.filter("due >= {:since}", { since: addDays(localToday(), -400) }),
     ),
   ],
   purchases: ["purchases", latest("purchases", 100)],
@@ -227,6 +233,9 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   gatheringNotes: ["gathering_notes", all("gathering_notes")],
   agendaItems: ["agenda_items", all("agenda_items", "position,created,id")],
   agendaComments: ["agenda_comments", all("agenda_comments")],
+  landlords: ["landlords", all("landlords")],
+  stashes: ["stashes", all("stashes", "title")],
+  passwordResets: ["password_resets", all("password_resets")],
 };
 const KEYS = Object.keys(SOURCES) as (keyof Wg)[];
 

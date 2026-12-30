@@ -3,6 +3,7 @@ import { addDays, localToday } from "../../shared/dates";
 import { type Absence, pb, type User } from "./api";
 import { Moves } from "./Moves";
 import { Avatar, Card, shortDay } from "./ui";
+import { PasswordHelp } from "./Passwords";
 import type { Run, Wg } from "./useWg";
 
 function AbsenceForm({
@@ -52,7 +53,7 @@ function AbsenceForm({
   );
 }
 
-export function People({ wg, run }: { wg: Wg; run: Run }) {
+export function People({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   const [editing, setEditing] = useState("");
   const today = localToday();
   const period = (a: Absence) =>
@@ -81,6 +82,7 @@ export function People({ wg, run }: { wg: Wg; run: Run }) {
 
   return (
     <div className="cards">
+      <PasswordHelp wg={wg} me={me} run={run} />
       <Card title="Mitbewohner">
         {wg.users.map((u) => {
           const all = wg.absences.filter(

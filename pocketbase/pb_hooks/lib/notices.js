@@ -22,11 +22,12 @@ function settingsOf(app, userId) {
   }
 }
 
-/** Adds a notice unless the person switched this kind off or already has it. */
-function notify(app, notice) {
+/** Adds a notice unless the person switched this kind off or already has it. "always" ignores the switches. */
+function notify(app, { always, ...notice }) {
   if (!notice.user) return;
   const settings = settingsOf(app, notice.user);
   if (
+    !always &&
     settings &&
     (settings.getBool("paused") ||
       settings.getStringSlice("off").includes(notice.kind))
@@ -83,15 +84,7 @@ function remind(app) {
       today,
       next: shared.addDays(today, 1),
     }).map((w) => ({ kind: w.get("kind"), date: w.get("date") })),
-    payments: all(app, "payments").map((p) => ({
-      id: p.id,
-      title: p.get("title"),
-      amount: p.getInt("amount"),
-      first_due: p.get("first_due"),
-      every: p.getInt("every"),
-      remind_days: p.getInt("remind_days"),
-      people: p.getStringSlice("people"),
-    })),
+    payments: require(`${__hooks}/lib/rent.js`).payments(app),
     marks: all(app, "payment_marks", "due >= {:since}", "", {
       since: shared.addDays(today, -40),
     }).map((m) => ({
@@ -130,7 +123,7 @@ function remind(app) {
         id: r.id,
         title: r.get("title"),
         time: r.get("time"),
-        link: "treffen",
+        link: r.get("kind") === "activity" ? "aktivitaeten" : "treffen",
       })),
     ],
     deadlines: [

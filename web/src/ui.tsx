@@ -108,6 +108,19 @@ export function Card({
   );
 }
 
+/** Text in which web addresses can be opened */
+export function Linked({ text }: { text: string }) {
+  return text.split(/(https?:\/\/\S+)/).map((part, i) =>
+    i % 2 === 1 ? (
+      <a key={i} href={part} target="_blank" rel="noreferrer">
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
 const format = (day: Day, options: Intl.DateTimeFormatOptions) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("de-DE", {
     ...options,

@@ -3,6 +3,7 @@ import { sayTime } from "./gatherings";
 import { formatEuro } from "./money";
 import { type Kind, wasteLabel } from "./notices";
 import {
+  amountFor,
   concerns,
   dueDays,
   GRACE_DAYS,
@@ -156,7 +157,8 @@ export function dueReminders(input: ReminderInput): Notice[] {
             : due > addDays(today, -LATE_AFTER_DAYS)
               ? "due"
               : "late";
-        const amount = payment.amount ? `${formatEuro(payment.amount)}, ` : "";
+        const own = amountFor(payment, person.id);
+        const amount = own ? `${formatEuro(own)}, ` : "";
         add({
           kind: "payment",
           key: `payment:${payment.id}:${due}:${stage}`,
@@ -165,7 +167,7 @@ export function dueReminders(input: ReminderInput): Notice[] {
               ? `${payment.title} ist noch offen`
               : `${payment.title} bezahlen`,
           body: `${amount}fällig ${due === today ? "heute" : `am ${german(due)}`}`,
-          link: "infos",
+          link: "miete",
         });
       }
     }

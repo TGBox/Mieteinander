@@ -77,7 +77,7 @@ const PROPOSAL: Field[] = [
   { name: "reason", label: "Warum? (optional)", type: "area", max: 500 },
 ];
 
-function Account({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
+export function Account({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   const manager = wg.household[0]?.bank_manager ?? "";
   const isManager = manager === me.id;
   const [latest, ...older] = wg.balances;
@@ -379,7 +379,7 @@ function RegularCosts({ wg, run }: { wg: Wg; run: Run }) {
       {wg.regularCosts.length > 0 && (
         <p className="muted">
           Im Schnitt sind das {formatEuro(perMonth)} pro Monat. Die Miete steht
-          unter <a href="#infos">Infos</a>.
+          unter <a href="#miete">Konto &amp; Miete</a>.
         </p>
       )}
     </RecordCard>
@@ -403,7 +403,6 @@ export function Money({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
 
   return (
     <div className="cards">
-      <Account wg={wg} me={me} run={run} />
       <Card title="Einkaufsvorschläge">
         {proposals.length === 0 && (
           <p className="muted">

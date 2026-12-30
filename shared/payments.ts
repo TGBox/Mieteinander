@@ -1,4 +1,5 @@
 import { addDays, type Day } from "./dates";
+import { type RentItem, shareOf } from "./money";
 
 export type Payment = {
   id: string;
@@ -10,6 +11,9 @@ export type Payment = {
   remind_days: number;
   /** Empty means everyone. */
   people: string[];
+  /** The rent, whose amounts differ from person to person. See withRent(). */
+  rent?: boolean;
+  amounts?: Record<string, number>;
 };
 export type Mark = { payment: string; user: string; due: Day };
 
@@ -47,8 +51,28 @@ export const nextDay = (
   dueDays(payment, addDays(today, 1), addMonths(today, payment.every + 1))[0] ??
   payment.first_due;
 
-export const concerns = (payment: Payment, user: string) =>
-  payment.people.length === 0 || payment.people.includes(user);
+export const concerns = (payment: Payment, user: string): boolean =>
+  payment.amounts
+    ? (payment.amounts[user] ?? 0) > 0
+    : payment.people.length === 0 || payment.people.includes(user);
+
+export const amountFor = (payment: Payment, user: string): number =>
+  payment.amounts ? (payment.amounts[user] ?? 0) : payment.amount;
+
+/** Fills in what everyone pays if the payment is the rent. */
+export const withRent = <T extends Payment>(
+  payment: T,
+  items: RentItem[],
+  everyone: string[],
+): T =>
+  payment.rent
+    ? {
+        ...payment,
+        amounts: Object.fromEntries(
+          everyone.map((id) => [id, shareOf(id, items, everyone)]),
+        ),
+      }
+    : payment;
 
 /** The oldest due day this person has not ticked off yet, or null if nothing is left. */
 export function nextDue(

@@ -1,8 +1,13 @@
 # Changelog
 
+## SemVer v0.17.0
+
+- 2026-12-30 (9553e65): feat: add rent, landlord, rules, recipes, places, activities, password reset
+
 ## SemVer v0.16.0
 
-- 2026-12-30 (a0edbee): feat: group the navigation into seven areas with tabs
+- 2026-12-30 (ad06411): Merge pull request #10 from TGBox/claude/project-thread-o9yel3
+- 2026-12-30 (6ada17e): feat: group the navigation into seven areas with tabs
 
 ## SemVer v0.15.0
 

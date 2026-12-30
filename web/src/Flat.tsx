@@ -1,5 +1,6 @@
 import { type Damage, pb } from "./api";
 import { type Field, RecordCard } from "./forms";
+import { Landlords } from "./Landlords";
 import { AddPhotos, PhotoList } from "./Photos";
 import { shortDay, when } from "./ui";
 import type { Run, Wg } from "./useWg";
@@ -96,6 +97,7 @@ export function Flat({ wg, run }: { wg: Wg; run: Run }) {
   ];
   return (
     <div className="cards">
+      <Landlords wg={wg} run={run} />
       <RecordCard
         title="Schäden"
         collection="damages"

@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { addDays, localToday } from "../../shared/dates";
-import { sayTime } from "../../shared/gatherings";
+import { GATHERINGS, sayTime } from "../../shared/gatherings";
 import {
   type AgendaItem,
   type Answer,
@@ -11,7 +11,15 @@ import {
 } from "./api";
 import { type Field, RecordForm } from "./forms";
 import { PhotoList } from "./Photos";
-import { Avatar, Card, DeleteButton, fullDay, longDay, when } from "./ui";
+import {
+  Avatar,
+  Card,
+  DeleteButton,
+  fullDay,
+  Linked,
+  longDay,
+  when,
+} from "./ui";
 import type { Run, Wg } from "./useWg";
 
 const ANSWERS: [Answer, string, string][] = [
@@ -49,6 +57,12 @@ const time: Field = {
   label: "Uhrzeit, genau oder grob (optional)",
   max: 40,
   placeholder: "z. B. 19:00 oder abends",
+};
+const place: Field = {
+  name: "place",
+  label: "Wo? (optional)",
+  max: 100,
+  placeholder: "z. B. Wohnzimmer, Kino",
 };
 const title = (placeholder: string): Field => ({
   name: "title",
@@ -95,13 +109,40 @@ const PROPOSAL: Field[] = [
   time,
 ];
 
+const ACTIVITY: Field[] = [
+  title("z. B. Film schauen, zusammen weggehen"),
+  {
+    name: "day",
+    label: "Dein Terminvorschlag (leer: die anderen fragen)",
+    type: "date",
+  },
+  time,
+  place,
+  note,
+  {
+    name: "agenda",
+    label: "Ideen oder Mitbringsel, eins pro Zeile (optional)",
+    type: "area",
+    max: 5000,
+    placeholder: "Popcorn\nDecken",
+  },
+];
+const FORMS = {
+  cleaning: { fields: CLEANING, submit: "Großputz ankündigen" },
+  meeting: { fields: MEETING, submit: "WG einladen" },
+  activity: { fields: ACTIVITY, submit: "Vorschlagen" },
+};
+
 type Props = { wg: Wg; me: User; run: Run };
+
+export const pageOf = (plan: Gathering) =>
+  plan.kind === "activity" ? "aktivitaeten" : "treffen";
 type PlanProps = Props & { plan: Gathering };
 
 export const isPast = (plan: Gathering, today = localToday()) =>
   plan.day !== "" &&
   plan.day < today &&
-  (plan.kind === "meeting" ||
+  (plan.kind !== "cleaning" ||
     plan.reported_on !== "" ||
     plan.day < addDays(today, -WAIT_DAYS));
 
@@ -300,8 +341,8 @@ function Agenda({ plan, leads, wg, me, run }: PlanProps & { leads: boolean }) {
   const items = wg.agendaItems.filter((i) => i.gathering === plan.id);
   return (
     <>
-      <h3>Punkte</h3>
-      {items.length === 0 && <p className="muted">Noch keine Punkte.</p>}
+      <h3>{plan.kind === "activity" ? "Ideen und Mitbringsel" : "Punkte"}</h3>
+      {items.length === 0 && <p className="muted">Noch keine Einträge.</p>}
       {items.length > 0 && (
         <ol className="agenda-items">
           {items.map((i) => (
@@ -316,11 +357,20 @@ function Agenda({ plan, leads, wg, me, run }: PlanProps & { leads: boolean }) {
           ))}
         </ol>
       )}
-      <Opener label="Punkt hinzufügen">
+      <Opener
+        label={
+          plan.kind === "activity" ? "Idee hinzufügen" : "Punkt hinzufügen"
+        }
+      >
         {(close) => (
           <RecordForm
             fields={[
-              { name: "title", label: "Neuer Punkt", required: true, max: 200 },
+              {
+                name: "title",
+                label: "Neuer Eintrag",
+                required: true,
+                max: 200,
+              },
             ]}
             submit="Hinzufügen"
             onCancel={close}
@@ -462,14 +512,19 @@ function PlanBody({ plan, wg, me, run }: PlanProps) {
     <>
       <small>
         {[
-          cleaning ? "Großputz" : "WG-Treffen",
+          GATHERINGS[plan.kind],
+          plan.place,
           plan.created_by && `von ${nameOf(wg, plan.created_by)}`,
           plan.every > 0 && every,
         ]
           .filter(Boolean)
           .join(" · ")}
       </small>
-      {plan.note && <p className="lines">{plan.note}</p>}
+      {plan.note && (
+        <p className="lines">
+          <Linked text={plan.note} />
+        </p>
+      )}
       {!plan.day && (
         <p>
           Der Termin ist noch offen.
@@ -516,7 +571,12 @@ function PlanBody({ plan, wg, me, run }: PlanProps) {
       {leads &&
         (editing ? (
           <RecordForm
-            fields={[title(""), note, ...(cleaning ? SERIES : [])]}
+            fields={[
+              title(""),
+              ...(plan.kind === "activity" ? [place] : []),
+              note,
+              ...(cleaning ? SERIES : []),
+            ]}
             initial={plan}
             onCancel={() => setEditing(false)}
             onSave={async (values) => {
@@ -546,12 +606,20 @@ function PlanBody({ plan, wg, me, run }: PlanProps) {
   );
 }
 
-export function Gatherings({ wg, me, run }: Props) {
+export function Gatherings({
+  wg,
+  me,
+  run,
+  activities = false,
+}: Props & { activities?: boolean }) {
   const [adding, setAdding] = useState<"" | Gathering["kind"]>("");
-  const open = wg.gatherings
+  const plans = wg.gatherings.filter(
+    (g) => (g.kind === "activity") === activities,
+  );
+  const open = plans
     .filter((g) => !isPast(g))
     .sort((a, b) => (a.day || "9999").localeCompare(b.day || "9999"));
-  const past = wg.gatherings
+  const past = plans
     .filter((g) => isPast(g))
     .sort((a, b) => b.day.localeCompare(a.day));
   return (
@@ -560,11 +628,9 @@ export function Gatherings({ wg, me, run }: Props) {
         {adding ? (
           <RecordForm
             key={adding}
-            fields={adding === "cleaning" ? CLEANING : MEETING}
+            fields={FORMS[adding].fields}
             initial={{ every: 0, keep_days: 0 }}
-            submit={
-              adding === "cleaning" ? "Großputz ankündigen" : "WG einladen"
-            }
+            submit={FORMS[adding].submit}
             onCancel={() => setAdding("")}
             onSave={async (values) => {
               const saved = await run(() =>
@@ -577,23 +643,42 @@ export function Gatherings({ wg, me, run }: Props) {
         ) : (
           <>
             <p className="muted">
-              Alle können zusagen, absagen oder andere Termine vorschlagen. Ein
-              wiederkehrender Großputz wird drei Wochen vorher neu angekündigt.
+              {activities
+                ? "Film schauen, weggehen, kochen, Ausflug: Schlag etwas vor. Alle können zusagen, absagen oder einen anderen Tag vorschlagen."
+                : "Alle können zusagen, absagen oder andere Termine vorschlagen. Ein wiederkehrender Großputz wird drei Wochen vorher neu angekündigt."}
             </p>
             <div className="buttons">
-              <button
-                className="secondary"
-                onClick={() => setAdding("cleaning")}
-              >
-                Großputz ankündigen
-              </button>
-              <button
-                className="secondary"
-                onClick={() => setAdding("meeting")}
-              >
-                WG-Treffen einberufen
-              </button>
+              {activities ? (
+                <button
+                  className="primary"
+                  onClick={() => setAdding("activity")}
+                >
+                  Aktivität vorschlagen
+                </button>
+              ) : (
+                <>
+                  <button
+                    className="secondary"
+                    onClick={() => setAdding("cleaning")}
+                  >
+                    Großputz ankündigen
+                  </button>
+                  <button
+                    className="secondary"
+                    onClick={() => setAdding("meeting")}
+                  >
+                    WG-Treffen einberufen
+                  </button>
+                </>
+              )}
             </div>
+            {activities && (
+              <p className="muted">
+                Was in der Stadt los ist, steht unter{" "}
+                <a href="#veranstaltungen">Partys &amp; Events</a>. Von dort
+                kannst du es direkt der WG vorschlagen.
+              </p>
+            )}
           </>
         )}
       </Card>

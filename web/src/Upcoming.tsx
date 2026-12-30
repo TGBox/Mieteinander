@@ -2,9 +2,10 @@ import { addDays, localToday } from "../../shared/dates";
 import { sayTime } from "../../shared/gatherings";
 import { formatEuro } from "../../shared/money";
 import { wasteLabel } from "../../shared/notices";
-import { concerns, nextDue } from "../../shared/payments";
+import { amountFor, concerns, nextDue } from "../../shared/payments";
 import type { User } from "./api";
-import { isPast, tookPart, unanswered } from "./Gatherings";
+import { paymentsOf } from "./Rent";
+import { isPast, pageOf, tookPart, unanswered } from "./Gatherings";
 import { Card, shortDay } from "./ui";
 import type { Wg } from "./useWg";
 
@@ -14,6 +15,16 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
   const tomorrow = addDays(today, 1);
   const items: { key: string; tab: string; title: string; info: string }[] = [];
 
+  for (const r of wg.passwordResets)
+    items.push({
+      key: r.id,
+      tab: "wg",
+      title:
+        r.user === me.id
+          ? "Neues Passwort für dein Konto angefordert"
+          : `${wg.users.find((u) => u.id === r.user)?.name ?? "Jemand"} hat das Passwort vergessen`,
+      info: r.user === me.id ? "Warst du das?" : "braucht einen Code von dir",
+    });
   for (const w of wg.waste)
     if (w.date <= addDays(today, 2))
       items.push({
@@ -62,7 +73,7 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
   for (const g of wg.gatherings) {
     if (isPast(g, today)) continue;
     const add = (info: string) =>
-      items.push({ key: g.id, tab: "treffen", title: g.title, info });
+      items.push({ key: g.id, tab: pageOf(g), title: g.title, info });
     if (g.kind === "cleaning" && g.day && g.day <= today && !g.reported_on) {
       if (tookPart(wg, g, me.id)) {
         add("Die Zusammenfassung fehlt noch");
@@ -86,13 +97,13 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
         title: `Heute gibt es ${m.title}`,
         info: m.eaters.includes(me.id) ? "Du isst mit" : "Isst du mit?",
       });
-  for (const p of wg.payments) {
+  for (const p of paymentsOf(wg)) {
     const due = concerns(p, me.id) && nextDue(p, me.id, wg.marks, today);
     if (due && due <= addDays(today, Math.max(p.remind_days, 1)))
       items.push({
         key: p.id,
-        tab: "infos",
-        title: `${p.title}${p.amount ? `, ${formatEuro(p.amount)}` : ""}`,
+        tab: "miete",
+        title: `${p.title}${amountFor(p, me.id) ? `, ${formatEuro(amountFor(p, me.id))}` : ""}`,
         info: `fällig am ${shortDay(due)}`,
       });
   }

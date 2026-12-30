@@ -19,7 +19,7 @@ Die Verwaltungsoberfläche liegt unter http://localhost:8091/_/. Zugang anlegen:
 docker compose exec app pocketbase superuser upsert deine@mail.de EIN-LANGES-PASSWORT --dir=/data
 ```
 
-Dort lassen sich Passwörter zurücksetzen und Sicherungen von Hand anlegen.
+Dort lassen sich Sicherungen von Hand anlegen und Passwörter zurücksetzen, wenn es in der App niemand kann, zum Beispiel weil erst ein Konto besteht.
 
 ### Umzug auf einen Linux-Server
 
@@ -109,9 +109,26 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 
 ## Hinweise zu Hausregeln
 
-- Unter „Pinnwand & Umfragen“ kann man eine Person darauf hinweisen, dass sie eine Hausregel nicht eingehalten hat. Nur sie sieht den Hinweis und kann ihn löschen.
+- Unter „Infos“, „Regeln“ stehen die Regeln der WG. Dort kann man eine Person darauf hinweisen, dass sie eine Hausregel nicht eingehalten hat. Nur sie sieht den Hinweis und kann ihn löschen.
 - Bei anonymen Hinweisen speichert der Server nicht, von wem sie sind, auch nicht in der Datenbank, den Sicherungen oder seinem Protokoll. Für die Grenze von fünf Hinweisen am Tag zählt er nur im Arbeitsspeicher mit, wie viele jemand verschickt hat.
 - Wer den Server betreibt, könnte den Datenverkehr trotzdem mitlesen oder den Code ändern. Auch Uhrzeit und Wortwahl können jemanden verraten.
+
+## Passwort vergessen
+
+- Unter „Passwort vergessen?“ fordert man mit der E-Mail-Adresse einen Code an. Jemand anderes aus der WG erzeugt ihn unter „Unsere WG“ und gibt ihn persönlich weiter. E-Mails verschickt die App nicht.
+- Der Code gilt 30 Minuten, einmal und für höchstens fünf Versuche. Danach sind alle Geräte dieses Kontos abgemeldet.
+- Eine Person aus der WG könnte sich so Zugang zu einem fremden Konto verschaffen, aber nicht unbemerkt: Anfrage, Code und neues Passwort stehen bei allen in den Mitteilungen, auch wenn sie abgeschaltet sind, und wer den Code erzeugt hat, steht im Verlauf.
+
+## Miete
+
+- Unter „Geld“, „Konto & Miete“ stehen die Posten der Miete, zu gleichen Teilen oder mit eigenem Betrag je Person. Daraus ergeben sich Gesamtmiete und Anteile.
+- Sobald die Fälligkeit festgelegt ist, hakt jede Person ihren Anteil jeden Monat ab. Wer das WG-Konto verwaltet, kann das für alle tun. Die App erinnert jede Person an ihren Betrag.
+- Ein Häkchen merkt sich den damaligen Betrag, auch wenn sich die Miete später ändert.
+
+## Rezepte
+
+- Ein Rezept ist für alle sichtbar oder nur für die Person, die es angelegt hat. Wer den Server verwaltet, kann auch private lesen.
+- Favoriten setzt jede Person für sich, bei gemeinsamen Rezepten sehen die anderen sie.
 
 ## Post und Pakete
 
@@ -119,12 +136,13 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 - Ein erwartetes Paket kündigt man mit Tag und Zeitraum an. Andere tragen ein, ob sie dann zuhause sind, und bestätigen, dass es angekommen ist.
 - Für wen ein Brief oder Paket bereitliegt, bekommt eine Mitteilung, auf Wunsch mit Notiz und Fotos. Als abgeholt markiert es nur diese Person oder wer es eingetragen hat.
 
-## Großputz und WG-Treffen
+## Großputz, WG-Treffen und Aktivitäten
 
 - Für jeden Termin gibt es drei Antworten: dabei, lieber ein anderer Tag, verhindert. Vorschlagen können alle, festlegen kann nur, wer eingeladen hat.
 - Ein wiederkehrender Großputz bleibt auf demselben Wochentag. Der nächste wird drei Wochen vorher angekündigt.
 - Danach schreiben alle, die zugesagt haben, die Zusammenfassung aus Stichpunkten, Texten und Bildern. Fehlt sie, erinnert die App bis zu dreimal daran. Beim Abschicken bekommen alle anderen eine Mitteilung in der App.
 - Beim Planen legt man fest, wie lange die Zusammenfassung bleibt. Danach löscht der Server sie samt Bildern.
+- Aktivitäten wie ein Filmabend funktionieren genauso und stehen unter „WG“, „Aktivitäten“. Veranstaltungen aus Ulm lassen sich von dort direkt der WG vorschlagen.
 - Bei WG-Treffen können alle Punkte ergänzen und jeden Punkt kommentieren.
 
 ## Farben

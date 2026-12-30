@@ -5,11 +5,17 @@ export { ADDRESS_FIELDS, formatAddress, splitAddress } from "./address";
 export { isUlm, partOfStreet, streetKey, toWasteDates } from "./collection";
 export { toEvents } from "./events";
 export { toCalendar } from "./feed";
-export { ANNOUNCE_DAYS, isClock, nextInSeries, sayTime } from "./gatherings";
+export {
+  ANNOUNCE_DAYS,
+  GATHERINGS,
+  isClock,
+  nextInSeries,
+  sayTime,
+} from "./gatherings";
 export { choicesOf, linesOf } from "./lists";
 export { moveChecklist } from "./moves";
 export { type Kind, KINDS, wasteLabel } from "./notices";
-export { dueDays } from "./payments";
+export { amountFor, dueDays, withRent } from "./payments";
 export { homeOf, placesQuery, streetsQuery, toPlaces } from "./places";
 export { buildPlan, isAvailable } from "./planner";
 export { dueReminders } from "./reminders";

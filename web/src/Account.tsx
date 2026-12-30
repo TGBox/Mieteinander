@@ -12,6 +12,7 @@ import {
   signOut,
 } from "./push";
 import { Avatar, Card } from "./ui";
+import { ChangePassword } from "./Passwords";
 import type { Run, Wg } from "./useWg";
 
 const PERSONAL: Field[] = [
@@ -313,6 +314,7 @@ export function Account({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           }}
         />
       </Card>
+      <ChangePassword me={me} />
       <Card title="Anmeldung">
         <p className="muted">Angemeldet als {me.email}</p>
         <button className="secondary" onClick={() => void signOut()}>

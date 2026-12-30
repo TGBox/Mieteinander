@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { birthdayIn, firstOfMonth, monthPage } from "../../shared/calendar";
 import { type Day, localToday } from "../../shared/dates";
-import { sayTime } from "../../shared/gatherings";
+import { GATHERINGS, sayTime } from "../../shared/gatherings";
 import { wasteLabel } from "../../shared/notices";
 import { addMonths } from "../../shared/payments";
 import { pb, type User } from "./api";
@@ -58,12 +58,7 @@ function entriesOf(wg: Wg, me: User, run: Run, page: Day[]): Entry[] {
         key: g.id,
         ...one(g.day),
         title: g.title,
-        info: [
-          g.kind === "cleaning" ? "Großputz" : "WG-Treffen",
-          sayTime(g.time),
-        ]
-          .filter(Boolean)
-          .join(" · "),
+        info: [GATHERINGS[g.kind], sayTime(g.time)].filter(Boolean).join(" · "),
         color: "event" as const,
       })),
     ...wg.mail

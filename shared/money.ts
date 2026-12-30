@@ -21,16 +21,29 @@ export function parseEuro(text: string): number | null {
   return (match[1] ? -1 : 1) * (euros * 100 + cents);
 }
 
-export type RentItem = { amount: number; people: string[] };
+export type RentItem = {
+  amount: number;
+  /** Empty means everyone */
+  people: string[];
+  /** Cents by person. Without it everyone in "people" pays the same. */
+  shares?: Record<string, number> | null;
+};
 
-/** What one person pays. An item without people is split between everyone. */
+export const hasShares = (item: Pick<RentItem, "shares">): boolean =>
+  Object.keys(item.shares ?? {}).length > 0;
+
+/** What one person pays. Leftover cents go to the first ones, so nothing gets lost. */
 export function shareOf(
   person: string,
   items: RentItem[],
   everyone: string[],
 ): number {
   return items.reduce((sum, item) => {
+    if (hasShares(item)) return sum + (item.shares![person] ?? 0);
     const people = item.people.length > 0 ? item.people : everyone;
-    return people.includes(person) ? sum + item.amount / people.length : sum;
+    const index = people.indexOf(person);
+    if (index < 0) return sum;
+    const extra = index < item.amount % people.length ? 1 : 0;
+    return sum + Math.floor(item.amount / people.length) + extra;
   }, 0);
 }

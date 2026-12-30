@@ -1,9 +1,15 @@
 import { type FormEvent, Fragment, useState } from "react";
 import { addDays, localToday, mondayOf } from "../../shared/dates";
 import { isAvailable } from "../../shared/planner";
-import { pb, type User } from "./api";
+import { pb, type Routine, type User } from "./api";
 import { type Field, RecordCard } from "./forms";
-import { openSteps, StepList, StepSettings, stepsOf } from "./Steps";
+import {
+  DueRoutines,
+  openSteps,
+  StepList,
+  StepSettings,
+  stepsOf,
+} from "./Steps";
 import { TaskRow } from "./TaskRow";
 import { Card, Check, fullDay, shortDay, weekRange } from "./ui";
 import type { Run, Wg } from "./useWg";
@@ -40,12 +46,29 @@ const ROUTINE: Field[] = [
 function Routines({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   const today = localToday();
   const nameOf = (id: string) => wg.users.find((u) => u.id === id)?.name;
+  const room = (r: Routine) => wg.chores.find((c) => c.id === r.chore)?.title;
   return (
     <RecordCard
       title="Regelmäßige Aufgaben"
       collection="routines"
       rows={wg.routines}
-      fields={ROUTINE}
+      fields={[
+        ...ROUTINE,
+        {
+          name: "chore",
+          label: "Gehört zu einem Raum? (optional)",
+          type: "choice",
+          options: [
+            ["", "Nein"],
+            ...wg.chores
+              // A room that was taken out stays selected where it is used
+              .filter(
+                (c) => c.active || wg.routines.some((r) => r.chore === c.id),
+              )
+              .map((c): [string, string] => [c.id, c.title]),
+          ],
+        },
+      ]}
       defaults={{ days: 91, next_on: today, assignee: me.id, rotate: true }}
       users={wg.users}
       run={run}
@@ -67,7 +90,10 @@ function Routines({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
             }
           />
           <div className="grow">
-            <b>{r.title}</b>
+            <b>
+              {r.title}
+              {room(r) && <span className="tag">{room(r)}</span>}
+            </b>
             <small className={r.next_on < today ? "late" : ""}>
               {r.next_on <= today
                 ? `Seit ${shortDay(r.next_on)} dran`
@@ -190,6 +216,7 @@ export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
                 ))}
               </select>
             </div>
+            {week === current && <DueRoutines chore={r.chore} wg={wg} />}
             {stepsOf(wg, r.chore).length > 0 && (
               <details className="after" open={r.assignee === me.id && !r.done}>
                 <summary>

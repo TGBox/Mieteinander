@@ -24,8 +24,12 @@ import { Nearby } from "./Nearby";
 import { Notices } from "./Notices";
 import { People } from "./People";
 import { Plan } from "./Plan";
+import { Recipes } from "./Recipes";
+import { Rent } from "./Rent";
+import { Rules } from "./Rules";
 import { Search } from "./Search";
 import { Shopping } from "./Shopping";
+import { Stashes } from "./Stashes";
 import { Stats } from "./Stats";
 import { Today } from "./Today";
 import { Avatar, Card, longDay } from "./ui";
@@ -167,7 +171,7 @@ function Home({ userId }: { userId: string }) {
         {wg && me && tab === "heute" && <Today wg={wg} me={me} run={run} />}
         {wg && me && tab === "aufgaben" && <Plan wg={wg} me={me} run={run} />}
         {wg && me && tab === "kasse" && <Money wg={wg} me={me} run={run} />}
-        {wg && me && tab === "infos" && <Infos wg={wg} me={me} run={run} />}
+        {wg && tab === "infos" && <Infos wg={wg} run={run} />}
         {wg && tab === "einkauf" && <Shopping wg={wg} run={run} />}
         {wg && me && tab === "kalender" && (
           <Calendar wg={wg} me={me} run={run} />
@@ -185,6 +189,13 @@ function Home({ userId }: { userId: string }) {
         {wg && me && tab === "treffen" && (
           <Gatherings wg={wg} me={me} run={run} />
         )}
+        {wg && me && tab === "aktivitaeten" && (
+          <Gatherings wg={wg} me={me} run={run} activities />
+        )}
+        {wg && me && tab === "miete" && <Rent wg={wg} me={me} run={run} />}
+        {wg && me && tab === "rezepte" && <Recipes wg={wg} me={me} run={run} />}
+        {wg && me && tab === "regeln" && <Rules wg={wg} me={me} run={run} />}
+        {wg && tab === "orte" && <Stashes wg={wg} run={run} />}
         {wg && tab === "statistik" && <Stats wg={wg} />}
         {wg && tab === "suche" && <Search wg={wg} pages={PAGES} />}
         {wg && tab === "bus" && <Bus wg={wg} run={run} />}
@@ -194,7 +205,7 @@ function Home({ userId }: { userId: string }) {
         {wg && me && tab === "konto" && <Account wg={wg} me={me} run={run} />}
         {wg && tab === "mitteilungen" && <Notices wg={wg} run={run} />}
         {tab === "mehr" && <More />}
-        {wg && me && tab === "wg" && <People wg={wg} run={run} />}
+        {wg && me && tab === "wg" && <People wg={wg} me={me} run={run} />}
       </main>
     </div>
   );

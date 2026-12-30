@@ -3,11 +3,10 @@ import { renderSVG } from "uqr";
 import { ADDRESS_FIELDS, splitAddress } from "../../shared/address";
 import { type Security, wifiText } from "../../shared/wifi";
 import { type Household as Home, HOUSEHOLD, pb } from "./api";
-import { RecordForm } from "./forms";
 import { Card, DeleteButton } from "./ui";
 import type { Run } from "./useWg";
 
-const update = (values: Partial<Home>) =>
+export const updateHome = (values: Partial<Home>) =>
   pb.collection("household").update(HOUSEHOLD, values);
 
 export const Qr = ({ text, label }: { text: string; label: string }) => (
@@ -18,44 +17,6 @@ export const Qr = ({ text, label }: { text: string; label: string }) => (
     dangerouslySetInnerHTML={{ __html: renderSVG(text) }}
   />
 );
-
-export function Rules({ home, run }: { home: Home; run: Run }) {
-  const [editing, setEditing] = useState(false);
-  return (
-    <Card title="Hausregeln">
-      {editing ? (
-        <RecordForm
-          fields={[
-            {
-              name: "rules",
-              label: "Regeln, eine pro Zeile",
-              type: "area",
-              max: 3000,
-              placeholder: "Ab 22 Uhr ist Ruhe\nSchuhe bitte im Flur ausziehen",
-            },
-          ]}
-          initial={home}
-          onCancel={() => setEditing(false)}
-          onSave={async (values) => {
-            const saved = await run(() => update(values));
-            if (saved) setEditing(false);
-            return saved;
-          }}
-        />
-      ) : (
-        <>
-          <p className={home.rules ? "lines" : "muted"}>
-            {home.rules ||
-              "Noch keine Regeln. Auch Gäste sehen sie, wenn ihr ihnen einen Gästezugang gebt."}
-          </p>
-          <button className="secondary" onClick={() => setEditing(true)}>
-            {home.rules ? "Regeln ändern" : "Regeln aufschreiben"}
-          </button>
-        </>
-      )}
-    </Card>
-  );
-}
 
 function AddressForm({
   home,
@@ -80,7 +41,7 @@ function AddressForm({
         const values = Object.fromEntries(
           ADDRESS_FIELDS.map((f) => [f, String(form.get(f)).trim()]),
         );
-        void run(() => update(values)).then((saved) => saved && onDone());
+        void run(() => updateHome(values)).then((saved) => saved && onDone());
       }}
     >
       <div className="address-line">
@@ -145,7 +106,7 @@ function AddressForm({
             what="Anschrift"
             onDelete={() =>
               run(() =>
-                update({
+                updateHome({
                   address: "",
                   ...Object.fromEntries(ADDRESS_FIELDS.map((f) => [f, ""])),
                 }),
@@ -185,7 +146,7 @@ export function Wifi({ home, run }: { home: Home; run: Run }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const saved = await run(() =>
-      update({
+      updateHome({
         wifi_name: String(form.get("name")),
         wifi_password: String(form.get("password")),
         wifi_security: form.get("security") as Security,
