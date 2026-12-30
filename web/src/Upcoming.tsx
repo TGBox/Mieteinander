@@ -1,8 +1,10 @@
 import { addDays, localToday } from "../../shared/dates";
+import { sayTime } from "../../shared/gatherings";
 import { formatEuro } from "../../shared/money";
 import { wasteLabel } from "../../shared/notices";
 import { concerns, nextDue } from "../../shared/payments";
 import type { User } from "./api";
+import { isPast, tookPart, unanswered } from "./Gatherings";
 import { Card, shortDay } from "./ui";
 import type { Wg } from "./useWg";
 
@@ -57,6 +59,25 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
               ? "morgen"
               : "übermorgen",
       });
+  for (const g of wg.gatherings) {
+    if (isPast(g, today)) continue;
+    const add = (info: string) =>
+      items.push({ key: g.id, tab: "treffen", title: g.title, info });
+    if (g.kind === "cleaning" && g.day && g.day <= today && !g.reported_on) {
+      if (tookPart(wg, g, me.id)) {
+        add("Die Zusammenfassung fehlt noch");
+        continue;
+      }
+    }
+    if (g.day && g.day < today) continue;
+    if (unanswered(wg, g, me.id).length > 0) add("Deine Antwort fehlt noch");
+    else if (g.day === today || g.day === tomorrow)
+      add(
+        [g.day === today ? "heute" : "morgen", sayTime(g.time)]
+          .filter(Boolean)
+          .join(" "),
+      );
+  }
   for (const m of wg.meals)
     if (m.day === today)
       items.push({

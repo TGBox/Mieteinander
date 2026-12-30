@@ -1,8 +1,13 @@
 # Changelog
 
+## SemVer v0.15.0
+
+- 2026-12-30 (595ef8a): feat: add mail and parcels, room steps, big cleanings and meetings
+
 ## SemVer v0.14.0
 
-- 2026-12-30 (f5c56df): feat: point out a broken house rule to one person, anonymously if wanted
+- 2026-12-30 (c9cdc25): Merge pull request #8 from TGBox/claude/project-thread-o9yel3
+- 2026-12-30 (a21f241): feat: point out a broken house rule to one person, anonymously if wanted
 
 ## SemVer v0.13.0
 

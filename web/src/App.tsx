@@ -12,9 +12,11 @@ import { Contracts } from "./Contracts";
 import { Documents } from "./Documents";
 import { Events } from "./Events";
 import { Flat } from "./Flat";
+import { Gatherings } from "./Gatherings";
 import { Guest } from "./Guest";
 import { Infos } from "./Infos";
 import { Loans } from "./Loans";
+import { Mail } from "./Mail";
 import { Meals } from "./Meals";
 import { Money } from "./Money";
 import { Nearby } from "./Nearby";
@@ -56,6 +58,18 @@ const TABS = [
     id: "kalender",
     label: "Kalender",
     icon: "M4 6h16v14H4zM4 11h16M8 3v4M16 3v4",
+    more: true,
+  },
+  {
+    id: "post",
+    label: "Post & Pakete",
+    icon: "M3 6h18v12H3zM3 7l9 7 9-7",
+    more: true,
+  },
+  {
+    id: "treffen",
+    label: "Großputz & Treffen",
+    icon: "M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5",
     more: true,
   },
   {
@@ -271,6 +285,10 @@ function Home({ userId }: { userId: string }) {
         {wg && tab === "vertraege" && <Contracts wg={wg} run={run} />}
         {wg && tab === "verleih" && <Loans wg={wg} run={run} />}
         {wg && me && tab === "pinnwand" && <Board wg={wg} me={me} run={run} />}
+        {wg && me && tab === "post" && <Mail wg={wg} me={me} run={run} />}
+        {wg && me && tab === "treffen" && (
+          <Gatherings wg={wg} me={me} run={run} />
+        )}
         {wg && tab === "statistik" && <Stats wg={wg} />}
         {wg && tab === "suche" && <Search wg={wg} areas={TABS} />}
         {wg && tab === "bus" && <Bus wg={wg} run={run} />}

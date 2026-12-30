@@ -57,10 +57,12 @@ export function DeleteButton({
 export function Check({
   done,
   label,
+  disabled,
   onChange,
 }: {
   done: boolean;
   label: string;
+  disabled?: boolean;
   onChange: (done: boolean) => Promise<boolean>;
 }) {
   // Toggle immediately and only revert if the server rejects the change.
@@ -77,6 +79,7 @@ export function Check({
         type="checkbox"
         checked={shown}
         aria-label={label}
+        disabled={disabled}
         onChange={(e) => void change(e.target.checked)}
       />
       <span aria-hidden="true">

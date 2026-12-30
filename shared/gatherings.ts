@@ -1,0 +1,25 @@
+import { addDays, type Day } from "./dates";
+import { addMonths } from "./payments";
+
+/** The next one of a series is announced this many days ahead, so everyone can vote. */
+export const ANNOUNCE_DAYS = 21;
+
+/** "19:00" becomes "um 19:00 Uhr", while "abends" stays as it is. */
+export const sayTime = (time: string): string =>
+  /^\d{1,2}:\d{2}$/.test(time) ? `um ${time} Uhr` : time;
+
+/** Exact enough for a calendar */
+export const isClock = (time: string): boolean =>
+  /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+
+const weekdayOf = (day: Day) => new Date(`${day}T00:00:00Z`).getUTCDay();
+
+/** Months later on the same weekday, skipping dates that have already passed. */
+export function nextInSeries(day: Day, months: number, today: Day): Day {
+  for (let count = 1; ; count++) {
+    const next = addMonths(day, months * count);
+    const ahead = (weekdayOf(day) - weekdayOf(next) + 7) % 7;
+    const same = addDays(next, ahead > 3 ? ahead - 7 : ahead);
+    if (same >= today) return same;
+  }
+}

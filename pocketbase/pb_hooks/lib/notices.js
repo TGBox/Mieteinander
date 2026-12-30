@@ -126,6 +126,12 @@ function remind(app) {
         time: "",
         link: "wohnung",
       })),
+      ...all(app, "gatherings", "day = {:day}", "", tomorrow).map((r) => ({
+        id: r.id,
+        title: r.get("title"),
+        time: r.get("time"),
+        link: "treffen",
+      })),
     ],
     deadlines: [
       ...all(app, "documents", "deadline >= {:today}", "", { today }).map(
@@ -183,6 +189,24 @@ function remind(app) {
       id: r.id,
       title: app.findRecordById("chores", r.get("chore")).get("title"),
       assignee: r.get("assignee"),
+    })),
+    reports: all(
+      app,
+      "gatherings",
+      'kind = "cleaning" && reported_on = "" && day <= {:today} && day >= {:since}',
+      "",
+      { today, since: shared.addDays(today, -14) },
+    ).map((g) => ({
+      id: g.id,
+      title: g.get("title"),
+      day: g.get("day"),
+      people: all(
+        app,
+        "gathering_answers",
+        'date = {:date} && answer = "yes"',
+        "",
+        { date: g.get("chosen") },
+      ).map((a) => a.get("user")),
     })),
   });
   for (const reminder of reminders) notify(app, reminder);

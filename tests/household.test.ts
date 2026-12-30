@@ -2,7 +2,7 @@ import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
 import { createECDH, randomBytes } from "node:crypto";
 import type PocketBase from "pocketbase";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { addDays, localToday } from "../shared/dates";
+import { addDays, localToday, mondayOf } from "../shared/dates";
 import { id, scriptErrors, startServer, status } from "./helpers";
 
 const PUSH_PORT = 8125;
@@ -49,12 +49,13 @@ afterAll(async () => {
   await wg?.stop();
 });
 
+// 1x1 PNG
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 describe("profile", () => {
-  // 1x1 PNG
-  const png = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-    "base64",
-  );
   it("accepts a picture and refuses other files", async () => {
     const upload = (content: Buffer, name: string) =>
       alex.collection("users").update(id(alex), {
@@ -109,6 +110,15 @@ describe("rights", () => {
       "contracts",
       "places",
       "rule_hints",
+      "mail_checks",
+      "mail_items",
+      "chore_steps",
+      "gatherings",
+      "gathering_dates",
+      "gathering_answers",
+      "gathering_notes",
+      "agenda_items",
+      "agenda_comments",
     ])
       expect((await stranger.collection(name).getList()).totalItems, name).toBe(
         0,
@@ -786,6 +796,250 @@ describe("hints about house rules", () => {
     expect(await status(kim.collection("rule_hints").delete(mine.id))).toBe(
       200,
     );
+  });
+});
+
+describe("letterbox and parcels", () => {
+  it("shows once a day that the letterbox was emptied", async () => {
+    const checks = (pb: PocketBase) => pb.collection("mail_checks");
+    const check = await checks(alex).create({
+      day: "2020-01-01",
+      user: id(kim),
+    });
+    expect(check).toMatchObject({ day: today, user: id(alex) });
+    expect(await status(checks(kim).create({}))).toBe(400);
+    expect(await status(checks(kim).delete(check.id))).toBe(404);
+    expect(await status(checks(alex).delete(check.id))).toBe(200);
+    expect(await status(checks(kim).create({}))).toBe(200);
+  });
+
+  it("follows a parcel from the announcement to the person it is for", async () => {
+    const items = (pb: PocketBase) => pb.collection("mail_items");
+    expect(
+      await status(items(kim).create({ kind: "parcel", state: "expected" })),
+    ).toBe(400); // when?
+    const parcel = await items(kim).create({
+      kind: "parcel",
+      state: "expected",
+      title: "Schuhe",
+      day: addDays(today, 1),
+      time_from: "10:00",
+      time_until: "12:00",
+      user: id(alex),
+      home: [id(alex)],
+    });
+    expect(parcel).toMatchObject({ user: id(kim), home: [] });
+    expect((await notices(alex, "mail_expected"))[0]!.body).toContain(
+      "zwischen 10:00 und 12:00 Uhr",
+    );
+
+    // Everyone only speaks for themselves
+    const home = await items(alex).update(parcel.id, {
+      home: [id(alex), id(robin)],
+      title: "Geändert",
+    });
+    expect(home).toMatchObject({ home: [id(alex)], title: "Schuhe" });
+    expect((await notices(kim, "mail_expected"))[0]!.title).toContain("Alex");
+    const move = (pb: PocketBase, state: string) =>
+      items(pb).update(parcel.id, { state });
+    expect(await status(move(alex, "collected"))).toBe(400);
+    expect(await move(robin, "waiting")).toMatchObject({
+      arrived_by: id(robin),
+      arrived_on: today,
+    });
+    expect((await notices(kim, "mail_here"))[0]!.title).toContain("Schuhe");
+    expect(await status(move(alex, "collected"))).toBe(400);
+    expect(await status(move(kim, "collected"))).toBe(200);
+  });
+
+  it("tells someone about a letter with a picture", async () => {
+    const letter = await alex.collection("mail_items").create({
+      kind: "letter",
+      state: "waiting",
+      user: id(robin),
+      note: "Sieht nach Finanzamt aus",
+      photos: [new File([new Uint8Array(png)], "brief.png")],
+    });
+    expect(letter["photos"]).toHaveLength(1);
+    expect((await notices(robin, "mail_here"))[0]!.body).toContain("Finanzamt");
+    expect(await notices(kim, "mail_here")).toHaveLength(1); // the parcel
+    const remove = (pb: PocketBase) =>
+      status(pb.collection("mail_items").delete(letter.id));
+    expect(await remove(kim)).toBe(404);
+    expect(await remove(robin)).toBe(200);
+  });
+});
+
+describe("steps of a room", () => {
+  it("have to be ticked before the room counts as cleaned", async () => {
+    const runs = alex.collection("chore_runs");
+    const steps = alex.collection("chore_steps");
+    const [run, other] = await runs.getFullList({
+      filter: `week = "${mondayOf(today)}" && done = false`,
+    });
+    const step = (chore: string, title: string) =>
+      steps.create({ chore, title });
+    const floor = await step(run!["chore"], "Boden wischen");
+    const bin = await step(run!["chore"], "Müll rausbringen");
+    const foreign = await step(other!["chore"], "Spiegel putzen");
+
+    const ticked = await runs.update(run!.id, {
+      "steps+": [floor.id, foreign.id],
+    });
+    expect(ticked["steps"]).toEqual([floor.id]);
+    const finish = () => runs.update(run!.id, { done: true });
+    await expect(finish()).rejects.toMatchObject({
+      response: { message: "Noch offen: Müll rausbringen." },
+    });
+    await runs.update(run!.id, { "steps+": bin.id });
+    expect((await finish())["done"]).toBe(true);
+    // The next week starts with everything open
+    const next = await runs.getFirstListItem(
+      `chore = "${run!["chore"]}" && week = "${addDays(mondayOf(today), 7)}"`,
+    );
+    expect(next["steps"]).toEqual([]);
+    await steps.delete(bin.id);
+    expect((await runs.getOne(run!.id))["steps"]).toEqual([floor.id]);
+  });
+});
+
+describe("big cleanings and meetings", () => {
+  const plans = (pb: PocketBase) => pb.collection("gatherings");
+  const answer = async (
+    pb: PocketBase,
+    date: string,
+    value: "yes" | "other" | "no",
+  ) =>
+    pb
+      .collection("gathering_answers")
+      .create({ date, user: id(pb), answer: value });
+  const send = (pb: PocketBase, plan: string) =>
+    status(pb.send(`/api/wg/gatherings/${plan}/report`, { method: "POST" }));
+
+  it("vote about the day, write a summary and send it to the others", async () => {
+    const cleaning = { kind: "cleaning", title: "Frühjahrsputz" };
+    expect(await status(plans(alex).create(cleaning))).toBe(400);
+    const { id: plan } = await plans(alex).create({
+      ...cleaning,
+      day: addDays(today, 7),
+      time: "vormittags",
+      every: 3,
+      keep_days: 30,
+    });
+    const first = (await plans(alex).getOne(plan))["chosen"];
+    expect(await notices(kim, "gathering_new")).toHaveLength(1);
+    await answer(kim, first, "other");
+    await answer(robin, first, "no");
+    const dates = kim.collection("gathering_dates");
+    const proposal = { gathering: plan, day: today, time: "14:00" };
+    const better = await dates.create(proposal);
+    expect(await status(dates.create(proposal))).toBe(400);
+    expect((await notices(alex, "gathering_date"))[0]!.body).toContain(
+      "um 14:00 Uhr",
+    );
+
+    // Too early and only for those who take part
+    const note = (pb: PocketBase, text: string) =>
+      pb.collection("gathering_notes").create({ gathering: plan, text });
+    expect(await status(note(alex, "Zu früh"))).toBe(400);
+    expect(await status(plans(kim).update(plan, { chosen: better.id }))).toBe(
+      404,
+    );
+    const moved = await plans(alex).update(plan, {
+      chosen: better.id,
+      day: "2020-01-01",
+    });
+    expect(moved).toMatchObject({ day: today, time: "14:00" });
+    await answer(alex, better.id, "yes");
+    await answer(robin, better.id, "no");
+    expect(await status(note(robin, "Nicht dabei"))).toBe(400);
+    expect(await send(kim, plan)).toBe(400); // still empty
+    await cron("erinnerungen");
+
+    await note(kim, "Keller entrümpelt");
+    await alex.collection("gathering_notes").create({
+      gathering: plan,
+      photos: [new File([new Uint8Array(png)], "keller.png")],
+    });
+    expect(await status(note(alex, ""))).toBe(400);
+    expect(await send(robin, plan)).toBe(400);
+    expect(await send(kim, plan)).toBe(200);
+    expect(await send(kim, plan)).toBe(400);
+    const summary = (await notices(robin, "cleaning_report")).at(-1)!;
+    expect(summary["body"]).toBe("Keller entrümpelt");
+    expect(
+      (await notices(alex, "cleaning_report")).filter((n) =>
+        n["title"].startsWith("Zusammenfassung:"),
+      ),
+    ).toEqual([]);
+
+    // Later the series goes on and the summary disappears
+    const notes = () =>
+      robin
+        .collection("gathering_notes")
+        .getFullList({ filter: `gathering = "${plan}"` });
+    await admin
+      .collection("gatherings")
+      .update(plan, { reported_on: addDays(today, -30) });
+    await cron("treffen");
+    expect(await notes()).toHaveLength(2);
+    await admin.collection("gatherings").update(plan, {
+      day: addDays(today, -80),
+      reported_on: addDays(today, -31),
+    });
+    await cron("treffen");
+    await cron("treffen");
+    expect(await notes()).toEqual([]);
+    const series = await plans(kim).getFullList({
+      filter: 'title = "Frühjahrsputz" && continued = false',
+    });
+    expect(series).toHaveLength(1);
+    expect(series[0]!["day"] > today).toBe(true);
+    expect(series[0]!["chosen"]).not.toBe("");
+    expect(await notices(kim, "gathering_new")).toHaveLength(2);
+  });
+
+  it("collect points and notes for a meeting without a day yet", async () => {
+    const { id: plan } = await plans(kim).create({
+      kind: "meeting",
+      title: "WG-Rat",
+      every: 3,
+      agenda: "Putzplan\n\nNebenkosten\nPutzplan",
+    });
+    expect(await plans(kim).getOne(plan)).toMatchObject({
+      every: 0,
+      chosen: "",
+    });
+    const items = await alex.collection("agenda_items").getFullList({
+      filter: `gathering = "${plan}"`,
+      sort: "position",
+    });
+    expect(items.map((i) => i["title"])).toEqual(["Putzplan", "Nebenkosten"]);
+    await alex
+      .collection("agenda_items")
+      .create({ gathering: plan, title: "Neues Sofa" });
+    const comment = await robin.collection("agenda_comments").create({
+      item: items[1]!.id,
+      user: id(alex),
+      text: "Bitte Abrechnung mitbringen",
+    });
+    expect(comment["user"]).toBe(id(robin));
+    expect(await notices(kim, "gathering_agenda")).toHaveLength(2);
+    const change = (pb: PocketBase) =>
+      status(
+        pb.collection("agenda_comments").update(comment.id, { text: "Nein" }),
+      );
+    expect(await change(alex)).toBe(404);
+    const date = await alex
+      .collection("gathering_dates")
+      .create({ gathering: plan, day: addDays(today, 3), time: "abends" });
+    const set = await plans(kim).update(plan, { chosen: date.id });
+    expect(set["day"]).toBe(addDays(today, 3));
+    expect(
+      await status(alex.collection("gathering_dates").delete(date.id)),
+    ).toBe(400);
+    expect(await status(plans(alex).delete(plan))).toBe(404);
+    expect(await status(plans(kim).delete(plan))).toBe(200);
   });
 });
 

@@ -1,8 +1,7 @@
-import type { ChangeEvent } from "react";
-import { type Damage, Hint, pb } from "./api";
+import { type Damage, pb } from "./api";
 import { type Field, RecordCard } from "./forms";
-import { toPhoto } from "./image";
-import { DeleteButton, shortDay, when } from "./ui";
+import { AddPhotos, PhotoList } from "./Photos";
+import { shortDay, when } from "./ui";
 import type { Run, Wg } from "./useWg";
 
 const STATUS: [Damage["status"], string][] = [
@@ -54,23 +53,8 @@ function DamageRow({
   wg: Wg;
   run: Run;
 }) {
-  const update = (values: Record<string, unknown> | FormData) =>
+  const update = (values: Record<string, unknown>) =>
     run(() => pb.collection("damages").update(d.id, values));
-
-  async function addPhotos(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const files = [...(input.files ?? [])];
-    if (files.length === 0) return;
-    await run(async () => {
-      if (d.photos.length + files.length > MAX_PHOTOS)
-        throw new Hint(`Pro Schaden passen höchstens ${MAX_PHOTOS} Fotos.`);
-      const values = new FormData();
-      for (const file of files)
-        values.append("photos+", await toPhoto(file), "foto.jpg");
-      await pb.collection("damages").update(d.id, values);
-    });
-    input.value = "";
-  }
 
   return (
     <div className="grow gap">
@@ -82,28 +66,11 @@ function DamageRow({
         {d.reported_on &&
           ` · Vermieter informiert am ${shortDay(d.reported_on)}`}
       </small>
-      {d.photos.length > 0 && (
-        <div className="photos">
-          {d.photos.map((photo, i) => (
-            <div key={photo}>
-              <a
-                href={pb.files.getURL(d, photo)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <img
-                  src={pb.files.getURL(d, photo, { thumb: "160x160" })}
-                  alt={`Foto ${i + 1} zu ${d.title}`}
-                />
-              </a>
-              <DeleteButton
-                what={`Foto ${i + 1}`}
-                onDelete={() => update({ "photos-": [photo] })}
-              />
-            </div>
-          ))}
-        </div>
-      )}
+      <PhotoList
+        record={d}
+        title={d.title}
+        onDelete={(photo) => update({ "photos-": [photo] })}
+      />
       <div className="buttons">
         <select
           aria-label={`Stand von ${d.title}`}
@@ -116,12 +83,7 @@ function DamageRow({
             </option>
           ))}
         </select>
-        {d.photos.length < MAX_PHOTOS && (
-          <label className="secondary file">
-            Foto hinzufügen
-            <input type="file" accept="image/*" multiple onChange={addPhotos} />
-          </label>
-        )}
+        <AddPhotos record={d} max={MAX_PHOTOS} run={run} />
       </div>
     </div>
   );

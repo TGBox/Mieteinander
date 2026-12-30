@@ -52,6 +52,7 @@ onRecordUpdateRequest((e) => {
   const swapped = e.record.get("assignee") !== before.get("assignee");
   e.record.set("manual", swapped ? true : before.get("manual"));
   const done = wg.stampDone(e);
+  require(`${__hooks}/lib/steps.js`).check(e.app, e.record, done === true);
   e.next();
   const title = e.app
     .findRecordById("chores", e.record.get("chore"))

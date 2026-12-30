@@ -69,6 +69,36 @@ export const KINDS = [
     group: "Pinnwand",
     label: "Jemand weist dich auf eine Hausregel hin",
   },
+  {
+    kind: "mail_here",
+    group: "Post und Pakete",
+    label: "Für dich ist Post oder ein Paket da",
+  },
+  {
+    kind: "mail_expected",
+    group: "Post und Pakete",
+    label: "Jemand erwartet ein Paket oder ist für deins zuhause",
+  },
+  {
+    kind: "gathering_new",
+    group: "Großputz und Treffen",
+    label: "Neuer Großputz oder neues WG-Treffen",
+  },
+  {
+    kind: "gathering_date",
+    group: "Großputz und Treffen",
+    label: "Neuer Terminvorschlag oder der Termin steht",
+  },
+  {
+    kind: "gathering_agenda",
+    group: "Großputz und Treffen",
+    label: "Neue Punkte und Anmerkungen zu deinem Treffen",
+  },
+  {
+    kind: "cleaning_report",
+    group: "Großputz und Treffen",
+    label: "Zusammenfassung eines Großputzes ist da oder fehlt noch",
+  },
   { kind: "event_new", group: "Kalender", label: "Neuer Eintrag" },
   {
     kind: "event_soon",

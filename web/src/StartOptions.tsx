@@ -6,6 +6,7 @@ import type { Run } from "./useWg";
 const BLOCKS = [
   ["dienst", "Dein Putzdienst"],
   ["anstehend", "Steht an"],
+  ["post", "Post"],
   ["aufgaben", "Deine Aufgaben"],
   ["bus", "Nächste Busse"],
   ["wetter", "Wetter"],

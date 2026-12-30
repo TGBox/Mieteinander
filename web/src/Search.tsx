@@ -86,6 +86,33 @@ function entriesOf(wg: Wg): Entry[] {
       title: p.title,
       text: p.options.split("\n").join(", "),
     })),
+    ...list("post", wg.mail, (m) => ({
+      title: m.title || (m.kind === "letter" ? "Brief" : "Paket"),
+      text: join(`Post für ${name(m.user)}`, m.note),
+    })),
+    ...list("treffen", wg.gatherings, (g) => ({
+      title: g.title,
+      text: join(
+        g.kind === "cleaning" ? "Großputz" : "WG-Treffen",
+        g.day && shortDay(g.day),
+        g.note,
+      ),
+    })),
+    ...list("treffen", wg.gatheringNotes, (n) => ({
+      title: n.text || "Bild vom Großputz",
+      text: join("Zusammenfassung", name(n.user)),
+    })),
+    ...list("treffen", wg.agendaItems, (i) => ({
+      title: i.title,
+      text: "Punkt für ein WG-Treffen",
+    })),
+    ...list("aufgaben", wg.steps, (s) => ({
+      title: s.title,
+      text: join(
+        "Unteraufgabe",
+        wg.chores.find((c) => c.id === s.chore)?.title,
+      ),
+    })),
     ...list("wohnung", wg.damages, (d) => ({
       title: d.title,
       text: d.description,

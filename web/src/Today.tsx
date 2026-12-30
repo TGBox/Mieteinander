@@ -3,6 +3,8 @@ import { Fragment, type ReactNode } from "react";
 import { NextBuses } from "./Bus";
 import { Pins } from "./Board";
 import { pb, type User } from "./api";
+import { MailCard } from "./Mail";
+import { openSteps, StepList, stepsOf } from "./Steps";
 import { TaskRow } from "./TaskRow";
 import { Avatar, Card, when } from "./ui";
 import { type Block, blocksOf, StartOptions } from "./StartOptions";
@@ -31,31 +33,41 @@ export function Today({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
             </div>
           </div>
         )}
-        {mine.map((r) => (
-          <div key={r.id} className={`hero ${r.done ? "done" : ""}`}>
-            <div>
-              <p>Diese Woche bist du dran</p>
-              <strong>{titleOf(r.chore)}</strong>
-              <p>
-                {r.done
-                  ? "Erledigt. Die anderen sehen es schon."
-                  : "Bis Sonntagabend"}
-              </p>
+        {mine.map((r) => {
+          const missing = openSteps(wg, r).length;
+          return (
+            <div key={r.id} className={`hero ${r.done ? "done" : ""}`}>
+              <div>
+                <p>Diese Woche bist du dran</p>
+                <strong>{titleOf(r.chore)}</strong>
+                <p>
+                  {r.done
+                    ? "Erledigt. Die anderen sehen es schon."
+                    : missing > 0
+                      ? `Bis Sonntagabend, noch ${missing === 1 ? "1 Punkt" : `${missing} Punkte`} offen`
+                      : "Bis Sonntagabend"}
+                </p>
+              </div>
+              <button
+                className="dark"
+                disabled={!r.done && missing > 0}
+                onClick={() =>
+                  run(() =>
+                    pb.collection("chore_runs").update(r.id, { done: !r.done }),
+                  )
+                }
+              >
+                {r.done ? "Doch noch offen" : "Ist geputzt"}
+              </button>
+              {!r.done && stepsOf(wg, r.chore).length > 0 && (
+                <StepList chore={r} wg={wg} run={run} />
+              )}
             </div>
-            <button
-              className="dark"
-              onClick={() =>
-                run(() =>
-                  pb.collection("chore_runs").update(r.id, { done: !r.done }),
-                )
-              }
-            >
-              {r.done ? "Doch noch offen" : "Ist geputzt"}
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
     ),
+    post: <MailCard wg={wg} me={me} run={run} />,
     anstehend: <Upcoming wg={wg} me={me} />,
     aufgaben: (
       <Card title="Deine Aufgaben">

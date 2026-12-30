@@ -1,9 +1,11 @@
 import { type FormEvent, useState } from "react";
 import { birthdayIn, firstOfMonth, monthPage } from "../../shared/calendar";
 import { type Day, localToday } from "../../shared/dates";
+import { sayTime } from "../../shared/gatherings";
 import { wasteLabel } from "../../shared/notices";
 import { addMonths } from "../../shared/payments";
 import { pb, type User } from "./api";
+import { deliveryTime } from "./Mail";
 import { Card, DeleteButton, longDay, monthName, shortDay } from "./ui";
 import type { Run, Wg } from "./useWg";
 
@@ -50,6 +52,29 @@ function entriesOf(wg: Wg, me: User, run: Run, page: Day[]): Entry[] {
           ? () => run(() => pb.collection("events").delete(e.id))
           : undefined,
     })),
+    ...wg.gatherings
+      .filter((g) => g.day)
+      .map((g) => ({
+        key: g.id,
+        ...one(g.day),
+        title: g.title,
+        info: [
+          g.kind === "cleaning" ? "Großputz" : "WG-Treffen",
+          sayTime(g.time),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        color: "event" as const,
+      })),
+    ...wg.mail
+      .filter((m) => m.state === "expected")
+      .map((m) => ({
+        key: m.id,
+        ...one(m.day),
+        title: `Paket für ${name(m.user)}`,
+        info: deliveryTime(m),
+        color: "duty" as const,
+      })),
     ...wg.absences.map((a) => ({
       key: a.id,
       from: a.from,
