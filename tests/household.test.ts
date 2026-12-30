@@ -122,6 +122,7 @@ describe("rights", () => {
       "landlords",
       "stashes",
       "password_resets",
+      "purchase_items",
     ])
       expect((await stranger.collection(name).getList()).totalItems, name).toBe(
         0,
@@ -1081,6 +1082,65 @@ describe("rent", () => {
       status(pb.collection("payment_marks").delete(done.id));
     expect(await remove(third)).toBe(404);
     expect(await remove(boss)).toBe(200);
+  });
+});
+
+describe("own things", () => {
+  it("show the owner of supplies, but only the owner changes them", async () => {
+    const supplies = (pb: PocketBase) => pb.collection("supplies");
+    const before = (await notices(kim, "supply_empty")).length;
+    const values = { title: "Haferdrink", keep: true, needed: true };
+    expect(
+      await status(supplies(alex).create({ ...values, owner: id(kim) })),
+    ).toBe(400);
+    const mine = await supplies(alex).create({ ...values, owner: id(alex) });
+    expect(await notices(kim, "supply_empty")).toHaveLength(before);
+    expect((await supplies(kim).getOne(mine.id))["owner"]).toBe(id(alex));
+    expect(await status(supplies(kim).update(mine.id, { needed: false }))).toBe(
+      404,
+    );
+    expect(await status(supplies(kim).delete(mine.id))).toBe(404);
+    await supplies(alex).update(mine.id, { owner: "", needed: false });
+    expect(await status(supplies(kim).update(mine.id, { note: "auf" }))).toBe(
+      200,
+    );
+  });
+
+  it("split a receipt and keep the private lines private", async () => {
+    const purchase = "kassenzettel001";
+    const batch = kim.createBatch();
+    batch.collection("purchases").create({
+      id: purchase,
+      title: "Einkauf: Nudeln",
+      amount: 199,
+      bought_on: today,
+      status: "logged",
+    });
+    const line = { bought_on: today };
+    batch
+      .collection("purchase_items")
+      .create({ ...line, purchase, title: "Nudeln", amount: 199 });
+    batch
+      .collection("purchase_items")
+      .create({ ...line, title: "Schokolade", amount: 249, user: id(alex) });
+    await batch.send();
+    const titles = async (pb: PocketBase) =>
+      (await pb.collection("purchase_items").getFullList())
+        .map((i) => i["title"])
+        .sort();
+    expect(await titles(kim)).toEqual(["Nudeln", "Schokolade"]);
+    expect(await titles(alex)).toEqual(["Nudeln"]);
+    expect(
+      await status(
+        alex
+          .collection("purchase_items")
+          .create({ ...line, purchase, title: "Untergeschoben", amount: 1 }),
+      ),
+    ).toBe(400);
+    const activity = await alex.collection("activity").getFullList();
+    expect(JSON.stringify(activity)).not.toContain("Schokolade");
+    await kim.collection("purchases").delete(purchase);
+    expect(await titles(kim)).toEqual(["Schokolade"]);
   });
 });
 

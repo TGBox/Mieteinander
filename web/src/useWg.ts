@@ -48,6 +48,7 @@ import {
   pb,
   type Proposal,
   type Purchase,
+  type PurchaseItem,
   type RegularCost,
   type Rent,
   type Routine,
@@ -116,6 +117,7 @@ export type Wg = {
   landlords: Landlord[];
   stashes: Stash[];
   passwordResets: PasswordReset[];
+  purchaseItems: PurchaseItem[];
 };
 
 const since = () => addDays(mondayOf(localToday()), -28);
@@ -236,6 +238,14 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   landlords: ["landlords", all("landlords")],
   stashes: ["stashes", all("stashes", "title")],
   passwordResets: ["password_resets", all("password_resets")],
+  purchaseItems: [
+    "purchase_items",
+    all("purchase_items", "-bought_on,-created", () =>
+      pb.filter("bought_on >= {:since}", {
+        since: addDays(localToday(), -180),
+      }),
+    ),
+  ],
 };
 const KEYS = Object.keys(SOURCES) as (keyof Wg)[];
 

@@ -74,7 +74,11 @@ function entriesOf(wg: Wg): Entry[] {
     })),
     ...list("einkauf", wg.supplies, (s) => ({
       title: s.title,
-      text: join(s.needed ? "Auf der Einkaufsliste" : "Vorrat", s.note),
+      text: join(
+        s.needed ? "Auf der Einkaufsliste" : "Vorrat",
+        s.owner && `Gehört ${name(s.owner)}`,
+        s.note,
+      ),
     })),
     ...list("kalender", wg.events, (e) => ({
       title: e.title,

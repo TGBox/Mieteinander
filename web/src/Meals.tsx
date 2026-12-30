@@ -4,6 +4,7 @@ import { type Meal, pb, type User } from "./api";
 import { useState } from "react";
 import { type Field, RecordCard } from "./forms";
 import { longDay } from "./ui";
+import { findSupply } from "./Receipt";
 import type { Run, Wg } from "./useWg";
 
 export const INGREDIENTS: Field = {
@@ -36,11 +37,24 @@ const TITLE_LENGTH = 80;
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** Pick what is missing and put it on the shopping list in one go. */
-function Ingredients({ meal, wg, run }: { meal: Meal; wg: Wg; run: Run }) {
+function Ingredients({
+  meal,
+  wg,
+  me,
+  run,
+}: {
+  meal: Meal;
+  wg: Wg;
+  me: User;
+  run: Run;
+}) {
   const [open, setOpen] = useState(false);
   const items = linesOf(meal.ingredients).map((line) => {
     const title = line.slice(0, TITLE_LENGTH);
-    return { title, supply: wg.supplies.find((s) => same(s.title, title)) };
+    return {
+      title,
+      supply: findSupply(wg, title, "") ?? findSupply(wg, title, me.id),
+    };
   });
   if (items.length === 0) return null;
   const listed = items.filter((i) => i.supply?.needed);
@@ -142,7 +156,7 @@ export function Meals({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
               <small>
                 {eaters ? `Dabei: ${eaters}` : "Noch isst niemand mit"}
               </small>
-              <Ingredients meal={m} wg={wg} run={run} />
+              <Ingredients meal={m} wg={wg} me={me} run={run} />
               <div className="buttons">
                 <button
                   className="secondary"

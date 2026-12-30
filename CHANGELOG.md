@@ -1,8 +1,13 @@
 # Changelog
 
+## SemVer v0.18.0
+
+- 2026-12-30 (4908938): feat: let supplies and receipt lines belong to one person or the household
+
 ## SemVer v0.17.0
 
-- 2026-12-30 (9553e65): feat: add rent, landlord, rules, recipes, places, activities, password reset
+- 2026-12-30 (5220760): Merge pull request #11 from TGBox/claude/project-thread-o9yel3
+- 2026-12-30 (1b461da): feat: add rent, landlord, rules, recipes, places, activities, password reset
 
 ## SemVer v0.16.0
 

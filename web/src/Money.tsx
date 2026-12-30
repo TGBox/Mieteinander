@@ -11,6 +11,8 @@ import {
   type User,
 } from "./api";
 import { type Field, RecordCard, RecordForm } from "./forms";
+import { PhotoList } from "./Photos";
+import { Receipt } from "./Receipt";
 import { nextDay } from "../../shared/payments";
 import { Avatar, Card, DeleteButton, shortDay, when } from "./ui";
 import type { Run, Wg } from "./useWg";
@@ -61,15 +63,28 @@ const REGULAR: Field[] = [
 const PURCHASE: Field[] = [
   {
     name: "title",
-    label: "Was hast du für die WG gekauft?",
+    label: "Was hast du gekauft?",
     required: true,
     max: 120,
   },
   { name: "amount", label: "Betrag", type: "euro", required: true },
+  {
+    name: "own",
+    label: "Für wen?",
+    type: "choice",
+    options: [
+      ["", "Für die ganze WG"],
+      ["own", "Nur für mich (zählt nicht in die WG-Kasse)"],
+    ],
+  },
   { name: "bought_on", label: "Gekauft am", type: "date", required: true },
   CATEGORY,
   { name: "note", label: "Notiz", max: 200 },
-  { name: "ask", label: "Geld vom WG-Konto anfragen", type: "check" },
+  {
+    name: "ask",
+    label: "Geld vom WG-Konto anfragen (nur für die WG)",
+    type: "check",
+  },
 ];
 const PROPOSAL: Field[] = [
   { name: "title", label: "Was sollten wir kaufen?", required: true, max: 120 },
@@ -206,6 +221,7 @@ function PurchaseRow({
   const set = (status: Purchase["status"]) =>
     run(() => pb.collection("purchases").update(p.id, { status }));
   const mine = p.buyer === me.id;
+  const items = wg.purchaseItems.filter((i) => i.purchase === p.id);
   const auto = p.status === "auto";
   const category = CATEGORIES.find(([key]) => key === p.category)?.[1];
   return (
@@ -227,6 +243,18 @@ function PurchaseRow({
           {STATUS[p.status]}
         </span>
       </div>
+      {(items.length > 0 || p.photos.length > 0) && (
+        <details className="after">
+          <summary>Kassenzettel</summary>
+          {items.map((i) => (
+            <span className="split" key={i.id}>
+              <span>{i.title}</span>
+              <span className="money">{formatEuro(i.amount)}</span>
+            </span>
+          ))}
+          <PhotoList record={p} title={p.title} />
+        </details>
+      )}
       <div className="buttons after">
         {isManager && p.status === "requested" && (
           <>
@@ -344,6 +372,50 @@ function ProposalRow({
   );
 }
 
+/** What I bought for myself. The server shows it to nobody else. */
+function OwnPurchases({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
+  const [showAll, setShowAll] = useState(false);
+  const items = wg.purchaseItems.filter((i) => !i.purchase && i.user === me.id);
+  if (items.length === 0) return null;
+  const month = localToday().slice(0, 7);
+  const sum = items
+    .filter((i) => i.bought_on.startsWith(month))
+    .reduce((total, i) => total + i.amount, 0);
+  return (
+    <Card title="Nur für dich gekauft">
+      <p className="muted">
+        Diese Liste siehst nur du. Sie zählt nicht in die WG-Kasse und zeigt die
+        letzten sechs Monate.
+      </p>
+      <span className="split">
+        <b>Diesen Monat</b>
+        <b className="money">{formatEuro(sum)}</b>
+      </span>
+      {(showAll ? items : items.slice(0, 10)).map((i) => (
+        <div className="row" key={i.id}>
+          <div className="grow">
+            <b>
+              {i.title}, {formatEuro(i.amount)}
+            </b>
+            <small>{shortDay(i.bought_on)}</small>
+          </div>
+          <DeleteButton
+            what={i.title}
+            onDelete={() =>
+              run(() => pb.collection("purchase_items").delete(i.id))
+            }
+          />
+        </div>
+      ))}
+      {items.length > 10 && !showAll && (
+        <button className="link" onClick={() => setShowAll(true)}>
+          Alle anzeigen
+        </button>
+      )}
+    </Card>
+  );
+}
+
 function RegularCosts({ wg, run }: { wg: Wg; run: Run }) {
   const today = localToday();
   const perMonth = wg.regularCosts.reduce(
@@ -388,6 +460,7 @@ function RegularCosts({ wg, run }: { wg: Wg; run: Run }) {
 
 export function Money({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   const [draft, setDraft] = useState<Partial<Purchase> | null>(null);
+  const [receipt, setReceipt] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const hasManager = !!wg.household[0]?.bank_manager;
@@ -443,11 +516,20 @@ export function Money({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
         </p>
       </Card>
       <RegularCosts wg={wg} run={run} />
-      <Card title="Käufe für die WG" wide>
+      <OwnPurchases wg={wg} me={me} run={run} />
+      <Card title="Käufe" wide>
         <p className="muted">
           Wohin das Geld geht, zeigen die <a href="#statistik">Statistiken</a>.
         </p>
-        {draft ? (
+        {receipt ? (
+          <Receipt
+            wg={wg}
+            me={me}
+            run={run}
+            onDone={() => setReceipt(false)}
+            onCancel={() => setReceipt(false)}
+          />
+        ) : draft ? (
           <RecordForm
             key={draft.title ?? ""}
             fields={
@@ -461,21 +543,32 @@ export function Money({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
             }}
             submit="Kauf eintragen"
             onCancel={() => setDraft(null)}
-            onSave={async ({ ask, ...values }) => {
+            onSave={async ({ ask, own, ...values }) => {
               const saved = await run(() =>
-                pb.collection("purchases").create({
-                  ...values,
-                  status: ask ? "requested" : "logged",
-                }),
+                own
+                  ? pb.collection("purchase_items").create({
+                      title: values.title,
+                      amount: values.amount,
+                      bought_on: values.bought_on,
+                    })
+                  : pb.collection("purchases").create({
+                      ...values,
+                      status: ask ? "requested" : "logged",
+                    }),
               );
               if (saved) setDraft(null);
               return saved;
             }}
           />
         ) : (
-          <button className="primary" onClick={() => setDraft({})}>
-            Kauf eintragen
-          </button>
+          <div className="buttons">
+            <button className="primary" onClick={() => setDraft({})}>
+              Kauf eintragen
+            </button>
+            <button className="secondary" onClick={() => setReceipt(true)}>
+              Kassenzettel einzeln eintragen
+            </button>
+          </div>
         )}
         {purchases.length === 0 && (
           <p className="muted">Noch keine Käufe eingetragen.</p>

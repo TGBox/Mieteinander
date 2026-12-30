@@ -172,7 +172,9 @@ function Home({ userId }: { userId: string }) {
         {wg && me && tab === "aufgaben" && <Plan wg={wg} me={me} run={run} />}
         {wg && me && tab === "kasse" && <Money wg={wg} me={me} run={run} />}
         {wg && tab === "infos" && <Infos wg={wg} run={run} />}
-        {wg && tab === "einkauf" && <Shopping wg={wg} run={run} />}
+        {wg && me && tab === "einkauf" && (
+          <Shopping wg={wg} me={me} run={run} />
+        )}
         {wg && me && tab === "kalender" && (
           <Calendar wg={wg} me={me} run={run} />
         )}
