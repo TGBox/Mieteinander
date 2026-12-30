@@ -180,6 +180,7 @@ POCKETBASE_BIN=$PWD/server/pocketbase npm run test:server
 | Ordner                      | Inhalt                                                          |
 | --------------------------- | --------------------------------------------------------------- |
 | `web/`                      | Oberfläche                                                      |
+| `web/src/areas.ts`          | Bereiche und Reiter der Navigation                              |
 | `shared/`                   | Rechenregeln ohne Oberfläche, von Server und Oberfläche genutzt |
 | `server/`                   | PocketBase mit Versand von Push-Nachrichten                     |
 | `pocketbase/pb_migrations/` | Tabellen und Rechte                                             |

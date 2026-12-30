@@ -2,11 +2,11 @@ import { useState } from "react";
 import { formatEuro } from "../../shared/money";
 import { search } from "../../shared/search";
 import { feedOf } from "./api";
+import type { Page } from "./areas";
 import { Card, shortDay } from "./ui";
 import type { Wg } from "./useWg";
 
 type Entry = { key: string; tab: string; title: string; text: string };
-type Area = { readonly id: string; readonly label: string };
 
 const MAX_HITS = 40;
 const join = (...parts: (string | false | undefined)[]) =>
@@ -185,14 +185,14 @@ function entriesOf(wg: Wg): Entry[] {
   ];
 }
 
-export function Search({ wg, areas }: { wg: Wg; areas: readonly Area[] }) {
+export function Search({ wg, pages }: { wg: Wg; pages: Page[] }) {
   const [query, setQuery] = useState("");
   const hits = search(query, [
-    ...areas.map((a) => ({
-      key: `tab-${a.id}`,
-      tab: a.id,
-      title: a.label,
-      text: "",
+    ...pages.map((p) => ({
+      key: `tab-${p.id}`,
+      tab: p.id,
+      title: p.label,
+      text: p.area ?? "",
     })),
     ...entriesOf(wg),
   ]);
@@ -221,7 +221,7 @@ export function Search({ wg, areas }: { wg: Wg; areas: readonly Area[] }) {
             <b>{h.title}</b>
             {h.text && <small className="lines">{h.text}</small>}
           </span>
-          <small>{areas.find((a) => a.id === h.tab)?.label}</small>
+          <small>{pages.find((p) => p.id === h.tab)?.label}</small>
         </a>
       ))}
     </Card>
