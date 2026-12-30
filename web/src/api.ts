@@ -285,6 +285,15 @@ export type Pin = RecordModel & {
   created_by: string;
   created: string;
 };
+/** Only the person it was sent to gets to see it */
+export type RuleHint = RecordModel & {
+  rule: string;
+  note: string;
+  /** Empty if anonymous or if the person has moved out */
+  sender: string;
+  anonymous: boolean;
+  created: string;
+};
 export type GuestLink = RecordModel & {
   title: string;
   token: string;

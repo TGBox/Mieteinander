@@ -64,6 +64,11 @@ export const KINDS = [
   },
   { kind: "pin_new", group: "Pinnwand", label: "Neue Nachricht" },
   { kind: "poll_new", group: "Pinnwand", label: "Neue Umfrage" },
+  {
+    kind: "rule_hint",
+    group: "Pinnwand",
+    label: "Jemand weist dich auf eine Hausregel hin",
+  },
   { kind: "event_new", group: "Kalender", label: "Neuer Eintrag" },
   {
     kind: "event_soon",

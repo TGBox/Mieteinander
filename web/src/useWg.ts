@@ -40,6 +40,7 @@ import {
   type RegularCost,
   type Rent,
   type Routine,
+  type RuleHint,
   type Supply,
   type Task,
   type User,
@@ -90,6 +91,7 @@ export type Wg = {
   guestLinks: GuestLink[];
   calendarLinks: CalendarLink[];
   places: OwnPlace[];
+  ruleHints: RuleHint[];
 };
 
 const since = () => addDays(mondayOf(localToday()), -28);
@@ -182,6 +184,7 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   guestLinks: ["guest_links", all("guest_links")],
   calendarLinks: ["calendar_links", all("calendar_links", "id")],
   places: ["places", all("places", "name")],
+  ruleHints: ["rule_hints", all("rule_hints", "-created")],
 };
 const KEYS = Object.keys(SOURCES) as (keyof Wg)[];
 

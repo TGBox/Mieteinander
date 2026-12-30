@@ -1,8 +1,13 @@
 # Changelog
 
+## SemVer v0.14.0
+
+- 2026-12-30 (f5c56df): feat: point out a broken house rule to one person, anonymously if wanted
+
 ## SemVer v0.13.0
 
-- 2026-12-27 (bf3d8ec): feat: fetch collection dates, nearby places and city events by itself
+- 2026-12-27 (367d320): Merge pull request #7 from TGBox/claude/project-thread-o9yel3
+- 2026-12-27 (2574b87): feat: fetch collection dates, nearby places and city events by itself
 
 ## SemVer v0.12.0
 
