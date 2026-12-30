@@ -27,6 +27,7 @@ export const AREAS = [
     pages: [
       { id: "einkauf", label: "Einkaufsliste" },
       { id: "kochen", label: "Kochplan" },
+      { id: "rezepte", label: "Rezepte" },
     ],
   },
   {
@@ -35,6 +36,7 @@ export const AREAS = [
     phone: true,
     pages: [
       { id: "kalender", label: "Kalender" },
+      { id: "aktivitaeten", label: "Aktivitäten" },
       { id: "pinnwand", label: "Pinnwand & Umfragen" },
       { id: "treffen", label: "Großputz & Treffen" },
       { id: "verleih", label: "Verleih" },
@@ -46,7 +48,8 @@ export const AREAS = [
     icon: "M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7l11-4v4M16 13.5h1",
     phone: false,
     pages: [
-      { id: "kasse", label: "Kasse" },
+      { id: "miete", label: "Konto & Miete" },
+      { id: "kasse", label: "Käufe" },
       { id: "statistik", label: "Statistik" },
     ],
   },
@@ -56,6 +59,8 @@ export const AREAS = [
     phone: false,
     pages: [
       { id: "infos", label: "Infos" },
+      { id: "regeln", label: "Regeln" },
+      { id: "orte", label: "Wo ist was?" },
       { id: "dokumente", label: "Dokumente & Zähler" },
       { id: "vertraege", label: "Verträge" },
     ],

@@ -3,6 +3,8 @@ const notices = require(`${__hooks}/lib/notices.js`);
 const wg = require(`${__hooks}/lib/wg.js`);
 
 const LINK = "treffen";
+const linkOf = (plan) =>
+  plan.get("kind") === "activity" ? "aktivitaeten" : LINK;
 const MAX_ITEMS = 40;
 
 /** "am 3.1.2027 um 19:00 Uhr" */
@@ -91,15 +93,15 @@ function create(e) {
     }),
   );
   const title = plan.get("title");
-  wg.log(e, `${cleaning ? "Großputz" : "WG-Treffen"} geplant: ${title}`);
+  wg.log(e, `${shared.GATHERINGS[plan.get("kind")]} geplant: ${title}`);
   notices.tellOthers(e, {
     kind: "gathering_new",
     key: `gathering:${plan.id}`,
-    title: `${cleaning ? "Großputz" : "WG-Treffen"}: ${title}`,
+    title: `${shared.GATHERINGS[plan.get("kind")]}: ${title}`,
     body: plan.get("day")
       ? `${wg.nameOf(e.app, me)} plant es ${period(plan)}. Bist du dabei?`
       : `${wg.nameOf(e.app, me)} fragt, wann es euch passt.`,
-    link: LINK,
+    link: linkOf(plan),
   });
 }
 
@@ -138,7 +140,7 @@ function update(e) {
       key: `moved:${plan.id}:${Date.now()}`,
       title: `Termin steht: ${plan.get("title")}`,
       body: `Es findet ${period(plan)} statt.`,
-      link: LINK,
+      link: linkOf(plan),
     });
 }
 
@@ -171,7 +173,7 @@ function createDate(e) {
     key: `dates:${plan.id}:${me}:${shared.localToday()}`,
     title: `Terminvorschlag: ${plan.get("title")}`,
     body: `${wg.nameOf(e.app, me)} schlägt vor: ${period(e.record)}. Passt dir das?`,
-    link: LINK,
+    link: linkOf(plan),
   });
 }
 
@@ -263,7 +265,7 @@ function createItem(e) {
       key: `item:${e.record.id}`,
       title: `Neuer Punkt: ${plan.get("title")}`,
       body: `${wg.nameOf(e.app, me)}: ${e.record.get("title")}`,
-      link: LINK,
+      link: linkOf(plan),
     });
 }
 
@@ -282,7 +284,7 @@ function createComment(e) {
         key: `comment:${e.record.id}`,
         title: `Anmerkung zu: ${item.get("title")}`.slice(0, 160),
         body: `${wg.nameOf(e.app, me)}: ${e.record.get("text")}`.slice(0, 300),
-        link: LINK,
+        link: linkOf(plan),
       });
 }
 

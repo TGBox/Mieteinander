@@ -119,6 +119,9 @@ describe("rights", () => {
       "gathering_notes",
       "agenda_items",
       "agenda_comments",
+      "landlords",
+      "stashes",
+      "password_resets",
     ])
       expect((await stranger.collection(name).getList()).totalItems, name).toBe(
         0,
@@ -1040,6 +1043,167 @@ describe("big cleanings and meetings", () => {
     ).toBe(400);
     expect(await status(plans(alex).delete(plan))).toBe(404);
     expect(await status(plans(kim).delete(plan))).toBe(200);
+  });
+});
+
+describe("rent", () => {
+  it("knows what everyone pays and who has paid", async () => {
+    const items = alex.collection("rent_items");
+    const split = (shares: Record<string, number>) =>
+      items.create({ title: "Kaltmiete", amount: 90000, shares });
+    expect(await status(split({ [id(alex)]: 50000 }))).toBe(400);
+    expect(await status(split({ fremd: 90000 }))).toBe(400);
+    await split({ [id(alex)]: 50000, [id(kim)]: 40000 });
+    await items.create({ title: "Internet", amount: 3000 });
+
+    const plan = { rent: true, first_due: today, title: "egal", every: 6 };
+    const rent = await alex.collection("payments").create(plan);
+    expect(rent).toMatchObject({ title: "Miete", every: 1 });
+    expect(await status(kim.collection("payments").create(plan))).toBe(400);
+
+    const mark = (pb: PocketBase, user: PocketBase) =>
+      pb
+        .collection("payment_marks")
+        .create({ payment: rent.id, user: id(user), due: today, amount: 1 });
+    expect((await mark(kim, kim))["amount"]).toBe(41000);
+    // Only whoever manages the account can do it for others
+    const manager = (await alex.collection("household").getOne(HOME))[
+      "bank_manager"
+    ];
+    const people = [alex, kim, robin];
+    const boss = people.find((p) => id(p) === manager)!;
+    const other = people.find((p) => id(p) !== manager && p !== kim)!;
+    const third = people.find((p) => p !== boss && p !== other)!;
+    expect(await status(mark(other, boss))).toBe(400);
+    const done = await mark(boss, other);
+    expect(done["amount"]).toBe(id(other) === id(alex) ? 51000 : 1000);
+    const remove = (pb: PocketBase) =>
+      status(pb.collection("payment_marks").delete(done.id));
+    expect(await remove(third)).toBe(404);
+    expect(await remove(boss)).toBe(200);
+  });
+});
+
+describe("recipes", () => {
+  it("stay private if wanted and have favorites per person", async () => {
+    const dishes = (pb: PocketBase) => pb.collection("dishes");
+    const secret = await dishes(alex).create({
+      title: "Omas Sauce",
+      private: true,
+      created_by: id(kim),
+      fans: [id(alex), id(kim)],
+    });
+    expect(secret).toMatchObject({ created_by: id(alex), fans: [id(alex)] });
+    expect(await status(dishes(kim).getOne(secret.id))).toBe(404);
+    expect(await status(dishes(kim).delete(secret.id))).toBe(404);
+    await dishes(alex).update(secret.id, { private: false });
+    const seen = await dishes(kim).update(secret.id, {
+      private: true,
+      fans: [id(kim), id(robin)],
+    });
+    expect(seen["private"]).toBe(false);
+    expect([...seen["fans"]].sort()).toEqual([id(alex), id(kim)].sort());
+  });
+});
+
+describe("forgotten passwords", () => {
+  const post = (pb: PocketBase, path: string, body: object) =>
+    pb.send(`/api/wg/password/${path}`, { method: "POST", body });
+  const email = "robin@example.com";
+  const requests = (pb: PocketBase) =>
+    pb.collection("password_resets").getFullList();
+
+  it("need a code from someone else, and everyone hears about it", async () => {
+    const stranger = wg.client();
+    await post(stranger, "forgot", { email: "niemand@example.com" });
+    expect(await requests(alex)).toEqual([]);
+    await post(stranger, "forgot", { email });
+    await post(stranger, "forgot", { email });
+    const [request] = await requests(alex);
+    expect(request).toMatchObject({ user: id(robin) });
+
+    const reset = (code: string, password = "neues-passwort") =>
+      status(post(stranger, "reset", { email, code, password }));
+    expect(await reset("")).toBe(400); // there is no code yet
+    const create = (pb: PocketBase) =>
+      post(pb, "code", { id: request!.id }) as Promise<{ code: string }>;
+    expect(await status(create(stranger))).toBe(401);
+    expect(await status(create(robin))).toBe(400);
+    // Also those who switched notifications off
+    const [settings] = await kim.collection("notice_settings").getFullList();
+    await kim
+      .collection("notice_settings")
+      .update(settings!.id, { paused: true });
+    const first = await create(alex);
+    expect(JSON.stringify(await requests(alex))).not.toContain(first.code);
+    expect((await requests(alex))[0]).not.toHaveProperty("code");
+
+    for (let i = 0; i < 5; i++) expect(await reset("FALSCH22")).toBe(400);
+    expect(await reset(first.code)).toBe(400); // too many tries
+    const { code } = await create(alex);
+    expect(await reset(code, "kurz")).toBe(400);
+    expect(await reset(`${code.slice(0, 4)} ${code.slice(4)}`)).toBe(200);
+    expect(await reset(code)).toBe(400);
+    expect(await requests(alex)).toEqual([]);
+
+    const old = await status(robin.collection("users").authRefresh());
+    expect(old).toBe(401);
+    await robin.collection("users").authWithPassword(email, "neues-passwort");
+    for (const pb of [alex, kim, robin])
+      expect(await notices(pb, "password")).toHaveLength(4);
+    await kim
+      .collection("notice_settings")
+      .update(settings!.id, { paused: false });
+  });
+});
+
+describe("flat and leisure", () => {
+  it("keeps the landlord, places for things and tasks of a room", async () => {
+    const landlord = alex.collection("landlords");
+    expect(await status(landlord.create({ name: "X", email: "keine" }))).toBe(
+      400,
+    );
+    await landlord.create({
+      name: "Frau Beispiel",
+      email: "beispiel@example.com",
+      zip: "12345",
+      city: "Musterstadt",
+    });
+    await kim.collection("stashes").create({
+      title: "Gelbe Säcke",
+      place: "Unter der Spüle",
+      later: "Garage",
+    });
+    const [room] = await kim.collection("chores").getFullList();
+    const routine = await kim.collection("routines").create({
+      title: "Backofen reinigen",
+      days: 30,
+      next_on: addDays(today, 20),
+      chore: room!.id,
+    });
+    expect(routine["chore"]).toBe(room!.id);
+  });
+
+  it("plans an activity like a meeting", async () => {
+    const plan = await kim.collection("gatherings").create({
+      kind: "activity",
+      title: "Film schauen",
+      place: "Wohnzimmer",
+      day: addDays(today, 2),
+      time: "20:00",
+      every: 3,
+      agenda: "Popcorn",
+    });
+    expect(plan["every"]).toBe(0);
+    const notice = (await notices(alex, "gathering_new")).find(
+      (n) => n["title"] === "Aktivität: Film schauen",
+    );
+    expect(notice!["link"]).toBe("aktivitaeten");
+    expect(
+      await robin
+        .collection("agenda_items")
+        .getFullList({ filter: `gathering = "${plan.id}"` }),
+    ).toHaveLength(1);
   });
 });
 

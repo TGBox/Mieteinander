@@ -1,4 +1,5 @@
 import { type FormEvent } from "react";
+import { localToday } from "../../shared/dates";
 import { type ChoreRun, pb } from "./api";
 import { Card, Check, DeleteButton } from "./ui";
 import type { Run, Wg } from "./useWg";
@@ -43,6 +44,25 @@ export function StepList({
         );
       })}
     </div>
+  );
+}
+
+/** Regular tasks of a room that are due right now */
+export function DueRoutines({ chore, wg }: { chore: string; wg: Wg }) {
+  const due = wg.routines.filter(
+    (r) => r.chore === chore && r.next_on <= localToday(),
+  );
+  if (due.length === 0) return null;
+  return (
+    <small className="after">
+      Hier auch fällig:{" "}
+      {due
+        .map((r) => {
+          const name = wg.users.find((u) => u.id === r.assignee)?.name;
+          return `${r.title} (${name ?? "wer Zeit hat"})`;
+        })
+        .join(", ")}
+    </small>
   );
 }
 

@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import type { RecordModel } from "pocketbase";
 import { parseReading } from "../../shared/meters";
-import { formatEuro, parseEuro } from "../../shared/money";
+import { formatEuro, hasShares, parseEuro } from "../../shared/money";
 import { messageOf, pb, type User } from "./api";
 import { shrink } from "./Photos";
 import { Card, DeleteButton } from "./ui";
@@ -14,6 +14,7 @@ export type Field = {
   type?:
     | "text"
     | "tel"
+    | "email"
     | "url"
     | "date"
     | "time"
@@ -25,7 +26,8 @@ export type Field = {
     | "user"
     | "pick"
     | "choice"
-    | "photos";
+    | "photos"
+    | "shares";
   required?: boolean;
   /** Characters, or the number of pictures */
   max?: number;
@@ -41,16 +43,75 @@ export type Field = {
 const euroInput = (cents: unknown) =>
   typeof cents === "number" && cents ? formatEuro(cents).replace(" €", "") : "";
 
+const OWN = "own";
+
+/** Equal parts for the ticked people, or an amount for each. Saves "people" and "shares". */
+function SharesInput({ initial, users }: { initial: Values; users: User[] }) {
+  const shares = (initial.shares ?? {}) as Record<string, number>;
+  const [own, setOwn] = useState(hasShares({ shares }));
+  return (
+    <>
+      <label>
+        Aufteilung
+        <select
+          name="shares"
+          value={own ? OWN : ""}
+          onChange={(e) => setOwn(e.target.value === OWN)}
+        >
+          <option value="">Zu gleichen Teilen</option>
+          <option value={OWN}>Jede Person hat ihren eigenen Betrag</option>
+        </select>
+      </label>
+      {own ? (
+        users.map((u) => (
+          <label key={u.id}>
+            Anteil von {u.name}
+            <input
+              name={`share-${u.id}`}
+              inputMode="decimal"
+              placeholder="z. B. 350"
+              defaultValue={euroInput(shares[u.id])}
+            />
+          </label>
+        ))
+      ) : (
+        <Input
+          field={{ name: "people", label: "Wer zahlt mit?", type: "people" }}
+          initial={initial}
+          users={users}
+        />
+      )}
+    </>
+  );
+}
+
+function readShares(form: FormData, users: User[], amount: number) {
+  const shares: Record<string, number> = {};
+  for (const user of users) {
+    const text = String(form.get(`share-${user.id}`) ?? "").trim();
+    const cents = text ? parseEuro(text) : 0;
+    if (cents === null || cents < 0)
+      return `${user.name}: Bitte einen Betrag wie 350,50 eingeben.`;
+    if (cents > 0) shares[user.id] = cents;
+  }
+  const sum = Object.values(shares).reduce((a, b) => a + b, 0);
+  return sum === amount
+    ? shares
+    : `Die Anteile ergeben zusammen ${formatEuro(sum)}, es müssen aber ${formatEuro(amount)} sein.`;
+}
+
 function Input({
   field,
-  value,
+  initial,
   users,
 }: {
   field: Field;
-  value: unknown;
+  initial: Values;
   users: User[];
 }) {
+  const value = initial[field.name];
   const { name, label, required, placeholder, max, type = "text" } = field;
+  if (type === "shares") return <SharesInput initial={initial} users={users} />;
   if (type === "check")
     return (
       <label className="tick">
@@ -146,7 +207,16 @@ function read(form: FormData, fields: Field[], users: User[]): Values | string {
         .getAll(name)
         .filter((file) => file instanceof File && file.size > 0);
     else if (type === "check") values[name] = form.has(name);
-    else if (type === "pick") values[name] = Number(text);
+    else if (type === "shares") {
+      const own = form.get(name) === OWN;
+      const shares = own
+        ? readShares(form, users, values.amount as number)
+        : {};
+      if (typeof shares === "string") return shares;
+      const people = own ? [] : form.getAll("people");
+      values.shares = shares;
+      values.people = people.length === users.length ? [] : people;
+    } else if (type === "pick") values[name] = Number(text);
     else if (type === "people") {
       const people = form.getAll(name);
       // Empty means everyone, so that people who move in later are included
@@ -207,12 +277,7 @@ export function RecordForm({
   return (
     <form className={className} onSubmit={save}>
       {fields.map((field) => (
-        <Input
-          key={field.name}
-          field={field}
-          value={initial[field.name]}
-          users={users}
-        />
+        <Input key={field.name} field={field} initial={initial} users={users} />
       ))}
       {error && (
         <p role="alert" className="error">

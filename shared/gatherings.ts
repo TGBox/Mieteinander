@@ -1,6 +1,13 @@
 import { addDays, type Day } from "./dates";
 import { addMonths } from "./payments";
 
+export const GATHERINGS = {
+  cleaning: "Großputz",
+  meeting: "WG-Treffen",
+  activity: "Aktivität",
+} as const;
+export type GatheringKind = keyof typeof GATHERINGS;
+
 /** The next one of a series is announced this many days ahead, so everyone can vote. */
 export const ANNOUNCE_DAYS = 21;
 

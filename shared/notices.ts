@@ -66,7 +66,7 @@ export const KINDS = [
   { kind: "poll_new", group: "Pinnwand", label: "Neue Umfrage" },
   {
     kind: "rule_hint",
-    group: "Pinnwand",
+    group: "Regeln",
     label: "Jemand weist dich auf eine Hausregel hin",
   },
   {
@@ -82,7 +82,7 @@ export const KINDS = [
   {
     kind: "gathering_new",
     group: "Großputz und Treffen",
-    label: "Neuer Großputz oder neues WG-Treffen",
+    label: "Neuer Großputz, neues WG-Treffen oder neue Aktivität",
   },
   {
     kind: "gathering_date",

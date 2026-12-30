@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { GATHERINGS } from "../../shared/gatherings";
 import { formatEuro } from "../../shared/money";
 import { search } from "../../shared/search";
 import { feedOf } from "./api";
 import type { Page } from "./areas";
+import { pageOf } from "./Gatherings";
 import { Card, shortDay } from "./ui";
 import type { Wg } from "./useWg";
 
@@ -61,7 +63,7 @@ function entriesOf(wg: Wg): Entry[] {
     })),
     ...place("infos", "Unsere Anschrift", home?.address),
     ...place("infos", "WLAN", home?.wifi_name),
-    ...place("pinnwand", "Hausregeln", home?.rules),
+    ...place("regeln", "Unsere Regeln", home?.rules),
     ...list("aufgaben", wg.tasks, (t) => ({
       title: t.title,
       text: join(name(t.assignee), t.done && "erledigt"),
@@ -90,28 +92,50 @@ function entriesOf(wg: Wg): Entry[] {
       title: m.title || (m.kind === "letter" ? "Brief" : "Paket"),
       text: join(`Post für ${name(m.user)}`, m.note),
     })),
-    ...list("treffen", wg.gatherings, (g) => ({
+    ...wg.gatherings.map((g) => ({
+      key: g.id,
+      tab: pageOf(g) as string,
       title: g.title,
-      text: join(
-        g.kind === "cleaning" ? "Großputz" : "WG-Treffen",
-        g.day && shortDay(g.day),
-        g.note,
-      ),
+      text: join(GATHERINGS[g.kind], g.day && shortDay(g.day), g.place, g.note),
     })),
     ...list("treffen", wg.gatheringNotes, (n) => ({
       title: n.text || "Bild vom Großputz",
       text: join("Zusammenfassung", name(n.user)),
     })),
-    ...list("treffen", wg.agendaItems, (i) => ({
-      title: i.title,
-      text: "Punkt für ein WG-Treffen",
-    })),
+    ...wg.agendaItems.flatMap((i) => {
+      const plan = wg.gatherings.find((g) => g.id === i.gathering);
+      return plan
+        ? [
+            {
+              key: i.id,
+              tab: pageOf(plan) as string,
+              title: i.title,
+              text: plan.title,
+            },
+          ]
+        : [];
+    }),
     ...list("aufgaben", wg.steps, (s) => ({
       title: s.title,
       text: join(
         "Unteraufgabe",
         wg.chores.find((c) => c.id === s.chore)?.title,
       ),
+    })),
+    ...list("infos", wg.landlords, (l) => ({
+      title: l.name,
+      text: join(
+        "Vermieterin oder Vermieter",
+        l.company,
+        l.phone,
+        l.mobile,
+        l.email,
+        l.city,
+      ),
+    })),
+    ...list("orte", wg.stashes, (s) => ({
+      title: s.title,
+      text: join(s.place, s.later && `Danach: ${s.later}`, s.note),
     })),
     ...list("wohnung", wg.damages, (d) => ({
       title: d.title,
@@ -125,9 +149,9 @@ function entriesOf(wg: Wg): Entry[] {
       title: m.title,
       text: join(shortDay(m.day), m.note, m.ingredients),
     })),
-    ...list("kochen", wg.dishes, (d) => ({
+    ...list("rezepte", wg.dishes, (d) => ({
       title: d.title,
-      text: join("Lieblingsgericht", d.ingredients, d.note),
+      text: join("Rezept", d.ingredients, d.note),
     })),
     ...list("verleih", wg.loans, (l) => ({
       title: l.title,
@@ -174,11 +198,11 @@ function entriesOf(wg: Wg): Entry[] {
       title: c.title,
       text: join("Regelmäßig", formatEuro(c.amount), c.note),
     })),
-    ...list("infos", wg.payments, (p) => ({
+    ...list("miete", wg.payments, (p) => ({
       title: p.title,
       text: join("Zahlung", p.amount > 0 && formatEuro(p.amount), p.note),
     })),
-    ...list("infos", wg.rent, (r) => ({
+    ...list("miete", wg.rent, (r) => ({
       title: r.title,
       text: join("Mietkosten", formatEuro(r.amount), r.note),
     })),

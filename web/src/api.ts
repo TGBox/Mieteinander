@@ -3,6 +3,7 @@ import type { Address } from "../../shared/address";
 import type { WasteState } from "../../shared/collection";
 import type { CityEvent } from "../../shared/events";
 import type { Nearby, PlaceKind } from "../../shared/places";
+import type { GatheringKind } from "../../shared/gatherings";
 import type { Reading } from "../../shared/meters";
 import type { Day } from "../../shared/dates";
 import type { RentItem } from "../../shared/money";
@@ -105,6 +106,24 @@ export type Contact = RecordModel & {
 };
 export type Fact = RecordModel & { label: string; value: string };
 export type Rent = RecordModel & RentItem & { title: string; note: string };
+export type Landlord = RecordModel &
+  Address & {
+    name: string;
+    company: string;
+    phone: string;
+    mobile: string;
+    email: string;
+    note: string;
+  };
+/** Where something is kept */
+export type Stash = RecordModel & {
+  title: string;
+  place: string;
+  /** Where it goes afterwards */
+  later: string;
+  note: string;
+  photos: string[];
+};
 export type WasteDate = RecordModel & {
   kind: WasteKind;
   date: Day;
@@ -112,7 +131,11 @@ export type WasteDate = RecordModel & {
   source: string;
 };
 export type PaymentRecord = RecordModel & Payment & { note: string };
-export type PaymentMark = RecordModel & Mark;
+export type PaymentMark = RecordModel &
+  Mark & {
+    /** What it was at that time. 0 if nobody knows. */
+    amount: number;
+  };
 export type Category =
   "food" | "household" | "fixed" | "home" | "leisure" | "other";
 export type RegularCost = RecordModel & {
@@ -258,7 +281,13 @@ export type Meal = RecordModel & {
 export type Dish = RecordModel & {
   title: string;
   ingredients: string;
+  steps: string;
   note: string;
+  /** Only the author gets to see it */
+  private: boolean;
+  created_by: string;
+  /** Whose favorite it is */
+  fans: string[];
 };
 export type Routine = RecordModel & {
   title: string;
@@ -267,6 +296,8 @@ export type Routine = RecordModel & {
   /** Empty means whoever has time */
   assignee: string;
   rotate: boolean;
+  /** The room it belongs to, if any */
+  chore: string;
   last_on: Day | "";
 };
 export type Poll = RecordModel & {
@@ -289,6 +320,8 @@ export type Pin = RecordModel & {
   created_by: string;
   created: string;
 };
+/** Somebody needs a new password. The code itself never leaves the server. */
+export type PasswordReset = RecordModel & { user: string; helper: string };
 /** Only the person it was sent to gets to see it */
 export type RuleHint = RecordModel & {
   rule: string;
@@ -351,8 +384,10 @@ export type MailItem = RecordModel & {
 };
 
 export type Gathering = RecordModel & {
-  kind: "cleaning" | "meeting";
+  kind: GatheringKind;
   title: string;
+  /** Only for activities */
+  place: string;
   note: string;
   /** The planned one of its "gathering_dates", empty while open */
   chosen: string;
@@ -420,6 +455,8 @@ export function messageOf(error: unknown): string {
     return "Erlaubt sind PDF-Dateien und Fotos bis 10 MB.";
   if (fields.includes("email"))
     return "Diese E-Mail ist ungültig oder schon vergeben.";
+  if (fields.includes("oldPassword"))
+    return "Das bisherige Passwort stimmt nicht.";
   if (fields.includes("password"))
     return "Das Passwort braucht mindestens 10 Zeichen.";
   return [400, 502].includes(error.status) && error.response.message

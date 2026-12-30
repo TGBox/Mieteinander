@@ -2,7 +2,7 @@ import { useState } from "react";
 import { type Place, PLACE_KINDS, type PlaceKind } from "../../shared/places";
 import { feedOf } from "./api";
 import { type Field, RecordCard } from "./forms";
-import { Phone } from "./Infos";
+import { Phone } from "./Phone";
 import { Card, when } from "./ui";
 import type { Run, Wg } from "./useWg";
 

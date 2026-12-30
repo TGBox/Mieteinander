@@ -1,9 +1,11 @@
 import { type FormEvent, useState } from "react";
 import { messageOf, pb } from "./api";
+import { ForgotPassword } from "./Passwords";
 import { ColorPicker, readColor } from "./Colors";
 
 export function Auth() {
   const [isNew, setIsNew] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -41,6 +43,7 @@ export function Auth() {
     }
   }
 
+  if (forgot) return <ForgotPassword onBack={() => setForgot(false)} />;
   return (
     <main className="auth">
       <div className="auth-inner">
@@ -85,6 +88,15 @@ export function Auth() {
             {isNew ? "Konto erstellen" : "Anmelden"}
           </button>
         </form>
+        {!isNew && (
+          <button
+            type="button"
+            className="link"
+            onClick={() => setForgot(true)}
+          >
+            Passwort vergessen?
+          </button>
+        )}
         <button
           type="button"
           className="link"

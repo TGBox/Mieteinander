@@ -137,8 +137,8 @@ function Spending({ purchases, wg }: { purchases: Purchase[]; wg: Wg }) {
     return (
       <Card title="Ausgaben" wide>
         <p className="muted">
-          Sobald in der <a href="#kasse">Kasse</a> Käufe stehen, seht ihr hier,
-          wohin das Geld geht.
+          Sobald in der <a href="#kasse">WG-Kasse</a> Käufe stehen, seht ihr
+          hier, wohin das Geld geht.
         </p>
       </Card>
     );

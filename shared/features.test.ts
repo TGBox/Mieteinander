@@ -6,7 +6,13 @@ import { search } from "./search";
 import { lastMonths, streak, sumBy } from "./stats";
 import { readWasteCalendar } from "./ics";
 import { formatEuro, parseEuro, shareOf } from "./money";
-import { addMonths, dueDays, nextDue, type Payment } from "./payments";
+import {
+  addMonths,
+  dueDays,
+  nextDue,
+  type Payment,
+  withRent,
+} from "./payments";
 import { nextInSeries, sayTime } from "./gatherings";
 import { dueReminders, type ReminderInput } from "./reminders";
 import { toStop } from "./transit";
@@ -46,6 +52,13 @@ describe("money", () => {
     ];
     expect(shareOf("a", items, ["a", "b"])).toBe(50000);
     expect(shareOf("b", items, ["a", "b"])).toBe(20000);
+    const all = ["a", "b", "c"];
+    const thirds = all.map((p) =>
+      shareOf(p, [{ amount: 100, people: [] }], all),
+    );
+    expect(thirds).toEqual([34, 33, 33]);
+    const own = { amount: 900, people: [], shares: { a: 500, b: 400 } };
+    expect(all.map((p) => shareOf(p, [own], all))).toEqual([500, 400, 0]);
   });
 });
 
@@ -150,6 +163,25 @@ describe("reminders", () => {
     expect(next("2026-03-04")).toEqual(["routine:r:2026-03-04:due"]);
     expect(next("2026-03-01")).toEqual(["routine:r:2026-03-01:late"]);
     expect(next("2026-03-04", "b")).toEqual([]);
+  });
+
+  it("asks everyone for their own part of the rent", () => {
+    const payment = withRent(
+      { ...rent, amount: 0, rent: true },
+      [{ amount: 90000, people: [], shares: { a: 50000, b: 40000 } }],
+      ["a", "b", "c"],
+    );
+    const sent = dueReminders(
+      input({
+        today: "2026-01-31",
+        people: ["a", "b", "c"].map((id) => ({ id, hour: 18 })),
+        payments: [payment],
+      }),
+    );
+    expect(sent.map((n) => [n.user, n.body])).toEqual([
+      ["a", "500,00 €, fällig heute"],
+      ["b", "400,00 €, fällig heute"],
+    ]);
   });
 
   it("asks those who cleaned for a summary, but not every day", () => {

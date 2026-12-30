@@ -3,8 +3,6 @@ import { localToday } from "../../shared/dates";
 import { choicesOf, linesOf } from "../../shared/lists";
 import { pb, type Poll, type User } from "./api";
 import { type Field, RecordForm } from "./forms";
-import { Rules } from "./Household";
-import { MyHints, SendHint } from "./RuleHints";
 import { Avatar, Card, DeleteButton, shortDay, when } from "./ui";
 import type { Run, Wg } from "./useWg";
 
@@ -193,17 +191,13 @@ function PollCard({ poll, wg, me, run }: Props & { poll: Poll }) {
 }
 
 export function Board({ wg, me, run }: Props) {
-  const home = wg.household[0];
   const polls = [
     ...wg.polls.filter((p) => !p.closed),
     ...wg.polls.filter((p) => p.closed),
   ];
   return (
     <div className="cards">
-      <MyHints wg={wg} run={run} />
       <Pins wg={wg} me={me} run={run} />
-      {home && <Rules home={home} run={run} />}
-      <SendHint wg={wg} me={me} />
       <Card title="Neue Umfrage">
         <RecordForm
           className=""

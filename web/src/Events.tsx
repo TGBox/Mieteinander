@@ -91,6 +91,9 @@ function CityRow({ event, wg, run }: { event: CityEvent; wg: Wg; run: Run }) {
   const known = wg.events.some(
     (e) => e.title === title && e.from === event.day,
   );
+  const suggested = wg.gatherings.some(
+    (g) => g.kind === "activity" && g.title === title,
+  );
   return (
     <div className="row top">
       <small className="clock">{event.time || "ganztags"}</small>
@@ -103,6 +106,28 @@ function CityRow({ event, wg, run }: { event: CityEvent; wg: Wg; run: Run }) {
             <a href={event.url} target="_blank" rel="noreferrer">
               Mehr dazu
             </a>
+          )}
+          {suggested ? (
+            <a href="#aktivitaeten">Der WG vorgeschlagen</a>
+          ) : (
+            <button
+              className="link"
+              aria-label={`${event.title} der WG vorschlagen`}
+              onClick={() =>
+                run(() =>
+                  pb.collection("gatherings").create({
+                    kind: "activity",
+                    title,
+                    day: event.day,
+                    time: event.time,
+                    place: event.place.slice(0, 100),
+                    note: event.url,
+                  }),
+                )
+              }
+            >
+              Der WG vorschlagen
+            </button>
           )}
           {known ? (
             <small>Steht im WG-Kalender</small>

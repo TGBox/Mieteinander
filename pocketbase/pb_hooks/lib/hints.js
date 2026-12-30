@@ -48,7 +48,7 @@ function send(e) {
       key: `hint:${hint.id}`,
       title: "Hinweis zu einer Hausregel",
       body: `${from}: ${rule}`.slice(0, 300),
-      link: "pinnwand",
+      link: "regeln",
     });
   });
   e.app.store().set(counter, sent + 1);

@@ -707,6 +707,7 @@ dd {
   overflow-wrap: anywhere;
 }
 .lines {
+  overflow-wrap: anywhere;
   white-space: pre-line;
 }
 .row.top {
@@ -1156,6 +1157,17 @@ td {
 }
 .letterbox .link {
   padding-left: 0;
+}
+.rules {
+  margin: 0;
+  padding-left: 24px;
+}
+.rules li::marker {
+  font-weight: 700;
+}
+button[aria-pressed="true"].secondary {
+  background: var(--highlight);
+  color: var(--ink);
 }
 .agenda-items {
   margin: 0;
