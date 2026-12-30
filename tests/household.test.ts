@@ -108,6 +108,7 @@ describe("rights", () => {
       "calendar_links",
       "contracts",
       "places",
+      "rule_hints",
     ])
       expect((await stranger.collection(name).getList()).totalItems, name).toBe(
         0,
@@ -707,6 +708,84 @@ describe("colors", () => {
     expect(saved).toMatchObject({ tint: "#12ab9f", accent: "#8a2459" });
     for (const tint of ["red", "#12ab9", "url(x)"])
       expect(await status(users.update(id(kim), { tint }))).toBe(400);
+  });
+});
+
+describe("hints about house rules", () => {
+  const send = (pb: PocketBase, body: Record<string, unknown>) =>
+    pb.send("/api/wg/rule-hints", { method: "POST", body });
+  const hintsOf = (pb: PocketBase) =>
+    pb.collection("rule_hints").getFullList({ sort: "created" });
+  const rule = "Ab 22 Uhr ist Ruhe";
+
+  beforeAll(async () => {
+    await kim
+      .collection("household")
+      .update(HOME, { rules: `${rule}\nSchuhe ausziehen` });
+  });
+
+  it("go only to the person they are meant for", async () => {
+    await send(kim, { user: id(alex), rule, note: "Gestern war es laut" });
+    expect(await hintsOf(alex)).toMatchObject([
+      { rule, sender: id(kim), anonymous: false, note: "Gestern war es laut" },
+    ]);
+    expect(await hintsOf(kim)).toEqual([]);
+    expect(await hintsOf(robin)).toEqual([]);
+    expect((await notices(alex, "rule_hint"))[0]!.body).toBe(
+      `Von Kim: ${rule}`,
+    );
+    expect(await notices(kim, "rule_hint")).toEqual([]);
+  });
+
+  it("leave no trace of an anonymous sender", async () => {
+    const activity = async () =>
+      (await admin.collection("activity").getList(1, 1)).totalItems;
+    const before = await activity();
+    // A sender in the request must not get through either
+    await send(kim, {
+      user: id(alex),
+      rule,
+      anonymous: true,
+      sender: id(kim),
+    });
+    const everything = [
+      ...(await admin
+        .collection("rule_hints")
+        .getFullList({ filter: "anonymous = true" })),
+      ...(await admin
+        .collection("notices")
+        .getFullList({ filter: 'kind = "rule_hint" && body ~ "Anonym"' })),
+    ];
+    expect(everything).toHaveLength(2);
+    expect(JSON.stringify(everything)).not.toContain(id(kim));
+    expect(JSON.stringify(everything)).not.toContain("Kim");
+    expect(await activity()).toBe(before);
+    await new Promise((r) => setTimeout(r, 3500)); // see scriptErrors
+    const logged = async (url: string) =>
+      (await admin.logs.getList(1, 1, { filter: `data.url ~ "${url}"` }))
+        .totalItems;
+    expect(await logged("/api/wg/rule-hints")).toBe(0);
+    expect(await logged("rule_hints")).toBeGreaterThan(0); // reading is logged
+  });
+
+  it("need a house rule and another person, and are limited", async () => {
+    const stranger = wg.client();
+    const hint = { user: id(alex), rule };
+    expect(await status(send(stranger, hint))).toBe(401);
+    expect(await status(send(robin, { ...hint, user: id(robin) }))).toBe(400);
+    expect(await status(send(robin, { ...hint, user: "unbekannt" }))).toBe(400);
+    expect(await status(send(robin, { ...hint, rule: "Erfunden" }))).toBe(400);
+    expect(await status(robin.collection("rule_hints").create(hint))).toBe(403);
+    for (let i = 0; i < 5; i++)
+      expect(await status(send(robin, { ...hint, user: id(kim) }))).toBe(200);
+    expect(await status(send(robin, hint))).toBe(400);
+    const mine = (await hintsOf(kim))[0]!;
+    expect(await status(alex.collection("rule_hints").delete(mine.id))).toBe(
+      404,
+    );
+    expect(await status(kim.collection("rule_hints").delete(mine.id))).toBe(
+      200,
+    );
   });
 });
 

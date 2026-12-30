@@ -105,6 +105,12 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 - Der nächste Termin einer regelmäßigen Aufgabe zählt ab dem Tag, an dem sie wirklich erledigt wurde. Auf Wunsch ist danach die nächste anwesende Person dran.
 - Antworten einer Umfrage lassen sich nach dem Start nicht mehr ändern. Beenden und löschen kann sie nur, wer sie gestartet hat.
 
+## Hinweise zu Hausregeln
+
+- Unter „Pinnwand & Umfragen“ kann man eine Person darauf hinweisen, dass sie eine Hausregel nicht eingehalten hat. Nur sie sieht den Hinweis und kann ihn löschen.
+- Bei anonymen Hinweisen speichert der Server nicht, von wem sie sind, auch nicht in der Datenbank, den Sicherungen oder seinem Protokoll. Für die Grenze von fünf Hinweisen am Tag zählt er nur im Arbeitsspeicher mit, wie viele jemand verschickt hat.
+- Wer den Server betreibt, könnte den Datenverkehr trotzdem mitlesen oder den Code ändern. Auch Uhrzeit und Wortwahl können jemanden verraten.
+
 ## Farben
 
 - Unter „Dein Konto“ wählt jede Person ihre Farbe im Putzrad und an den Einträgen, die alle sehen, und die Farben der App, die nur sie selbst sieht.
