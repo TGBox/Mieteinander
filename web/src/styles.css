@@ -1104,6 +1104,50 @@ td {
   margin: 0 auto;
   padding-bottom: 32px;
 }
+.steps,
+.letterbox,
+.past {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.steps .row {
+  min-height: 44px;
+  gap: 8px;
+}
+.hero .steps {
+  flex-basis: 100%;
+  gap: 0;
+}
+.hero .check input:not(:checked) + span,
+.inset .choices button:not([aria-pressed="true"]) {
+  background: #fff;
+}
+.after > .steps {
+  gap: 0;
+}
+.past {
+  padding-bottom: 12px;
+}
+.letterbox .link {
+  padding-left: 0;
+}
+.agenda-items {
+  margin: 0;
+  padding-left: 22px;
+}
+.agenda-items li + li {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+input.upload {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.check input:disabled {
+  cursor: default;
+}
 @media print {
   .no-print {
     display: none;

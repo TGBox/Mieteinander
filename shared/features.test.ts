@@ -7,6 +7,7 @@ import { lastMonths, streak, sumBy } from "./stats";
 import { readWasteCalendar } from "./ics";
 import { formatEuro, parseEuro, shareOf } from "./money";
 import { addMonths, dueDays, nextDue, type Payment } from "./payments";
+import { nextInSeries, sayTime } from "./gatherings";
 import { dueReminders, type ReminderInput } from "./reminders";
 import { toStop } from "./transit";
 import { outcome } from "./votes";
@@ -84,6 +85,7 @@ describe("reminders", () => {
     deadlines: [],
     loans: [],
     laundry: [],
+    reports: [],
     chores: [],
     ...changes,
   });
@@ -148,6 +150,14 @@ describe("reminders", () => {
     expect(next("2026-03-04")).toEqual(["routine:r:2026-03-04:due"]);
     expect(next("2026-03-01")).toEqual(["routine:r:2026-03-01:late"]);
     expect(next("2026-03-04", "b")).toEqual([]);
+  });
+
+  it("asks those who cleaned for a summary, but not every day", () => {
+    const after = (day: string, people = ["a"]) =>
+      keys({ reports: [{ id: "g", title: "Putz", day, people }] });
+    expect(after("2026-03-04")).toEqual(["report:g:0"]);
+    expect(after("2026-03-01")).toEqual(["report:g:2"]);
+    expect(after("2026-03-04", ["b"])).toEqual([]);
   });
 
   it("reminds of laundry at any hour, but not forever", () => {
@@ -406,5 +416,18 @@ describe("outside", () => {
     expect(hints(good!)).toContain("Gut zum Fensterputzen");
     expect(bad).toMatchObject({ rain: 12.3, chance: 0 });
     expect(hints(bad!)[0]).toContain("Sturmböen");
+  });
+});
+
+describe("series of big cleanings", () => {
+  it("stays on the weekday and never lies in the past", () => {
+    // Saturday
+    expect(nextInSeries("2026-03-07", 3, "2026-03-08")).toBe("2026-06-06");
+    expect(nextInSeries("2026-03-07", 1, "2026-07-20")).toBe("2026-08-08");
+  });
+
+  it("says exact and rough times", () => {
+    expect(sayTime("19:00")).toBe("um 19:00 Uhr");
+    expect(sayTime("abends")).toBe("abends");
   });
 });

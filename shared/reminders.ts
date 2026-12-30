@@ -1,4 +1,5 @@
 import { addDays, type Day, mondayOf } from "./dates";
+import { sayTime } from "./gatherings";
 import { formatEuro } from "./money";
 import { type Kind, wasteLabel } from "./notices";
 import {
@@ -46,17 +47,24 @@ export type ReminderInput = {
   laundry: { id: string; user: string; days: number }[];
   /** Open chores of the current week */
   chores: { id: string; title: string; assignee: string }[];
+  /** Big cleanings without a summary, and who took part */
+  reports: { id: string; title: string; day: Day; people: string[] }[];
 };
 
 /** Until this hour a collection of the same day is still worth a reminder. */
 const COLLECTION_HOUR = 9;
 const LATE_AFTER_DAYS = 3;
 const LAUNDRY_DAYS = 3;
+/** Days after a big cleaning on which its summary is asked for */
+const REPORT_DAYS = [0, 2, 5];
 
 const german = (day: Day) => {
   const [, m, d] = day.split("-");
   return `${Number(d)}.${Number(m)}.`;
 };
+
+const capital = (text: string) =>
+  text.slice(0, 1).toUpperCase() + text.slice(1);
 
 /** All reminders that apply right now. Already sent ones are included, see `key`. */
 export function dueReminders(input: ReminderInput): Notice[] {
@@ -167,7 +175,7 @@ export function dueReminders(input: ReminderInput): Notice[] {
         kind: "event_soon",
         key: `soon:${event.id}:${tomorrow}`,
         title: `Morgen: ${event.title}`,
-        body: event.time ? `Um ${event.time} Uhr` : "",
+        body: capital(sayTime(event.time)),
         link: event.link,
       });
 
@@ -192,6 +200,18 @@ export function dueReminders(input: ReminderInput): Notice[] {
           link: "aufgaben",
         });
       }
+
+    for (const { id, title, day, people } of input.reports) {
+      const asked = REPORT_DAYS.filter((days) => addDays(day, days) <= today);
+      if (asked.length === 0 || !people.includes(person.id)) continue;
+      add({
+        kind: "cleaning_report",
+        key: `report:${id}:${asked.at(-1)}`,
+        title: `Zusammenfassung fehlt: ${title}`,
+        body: "Schreibt kurz auf, was ihr geschafft habt, am besten mit Bildern.",
+        link: "treffen",
+      });
+    }
 
     if (weekend)
       for (const chore of input.chores)

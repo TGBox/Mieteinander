@@ -1,8 +1,9 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, Fragment, useState } from "react";
 import { addDays, localToday, mondayOf } from "../../shared/dates";
 import { isAvailable } from "../../shared/planner";
 import { pb, type User } from "./api";
 import { type Field, RecordCard } from "./forms";
+import { openSteps, StepList, StepSettings, stepsOf } from "./Steps";
 import { TaskRow } from "./TaskRow";
 import { Card, Check, fullDay, shortDay, weekRange } from "./ui";
 import type { Run, Wg } from "./useWg";
@@ -151,48 +152,61 @@ export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
       </Card>
       <Card title="Putzplan der Woche">
         {runs.map((r) => (
-          <div className="row" key={r.id}>
-            <Check
-              done={r.done}
-              label={`${titleOf(r.chore)} geputzt`}
-              onChange={(done) =>
-                run(() => pb.collection("chore_runs").update(r.id, { done }))
-              }
-            />
-            <div className="grow">
-              <b className={r.done ? "struck" : ""}>{titleOf(r.chore)}</b>
-              {r.done && (
-                <small>
-                  Geputzt von{" "}
-                  {wg.users.find((u) => u.id === r.done_by)?.name ??
-                    "Unbekannt"}
-                </small>
-              )}
+          <Fragment key={r.id}>
+            <div className="row">
+              <Check
+                done={r.done}
+                label={`${titleOf(r.chore)} geputzt`}
+                onChange={(done) =>
+                  run(() => pb.collection("chore_runs").update(r.id, { done }))
+                }
+              />
+              <div className="grow">
+                <b className={r.done ? "struck" : ""}>{titleOf(r.chore)}</b>
+                {r.done && (
+                  <small>
+                    Geputzt von{" "}
+                    {wg.users.find((u) => u.id === r.done_by)?.name ??
+                      "Unbekannt"}
+                  </small>
+                )}
+              </div>
+              <select
+                aria-label={`Wer übernimmt ${titleOf(r.chore)}?`}
+                value={r.assignee}
+                disabled={r.done}
+                onChange={(e) => {
+                  const assignee = e.target.value;
+                  void run(() =>
+                    pb.collection("chore_runs").update(r.id, { assignee }),
+                  );
+                }}
+              >
+                {r.assignee === "" && <option value="">Niemand</option>}
+                {wg.users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
             </div>
-            <select
-              aria-label={`Wer übernimmt ${titleOf(r.chore)}?`}
-              value={r.assignee}
-              disabled={r.done}
-              onChange={(e) => {
-                const assignee = e.target.value;
-                void run(() =>
-                  pb.collection("chore_runs").update(r.id, { assignee }),
-                );
-              }}
-            >
-              {r.assignee === "" && <option value="">Niemand</option>}
-              {wg.users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
-            </select>
-          </div>
+            {stepsOf(wg, r.chore).length > 0 && (
+              <details className="after" open={r.assignee === me.id && !r.done}>
+                <summary>
+                  {r.done
+                    ? "Unteraufgaben"
+                    : `${stepsOf(wg, r.chore).length - openSteps(wg, r).length} von ${stepsOf(wg, r.chore).length} Unteraufgaben erledigt`}
+                </summary>
+                <StepList chore={r} wg={wg} run={run} />
+              </details>
+            )}
+          </Fragment>
         ))}
         <p className="muted">
           Ihr wollt tauschen? Wähle einfach eine andere Person aus.
         </p>
       </Card>
+      <StepSettings wg={wg} run={run} />
       <Card title="Weitere Aufgaben">
         {wg.tasks.map((t) => (
           <TaskRow key={t.id} task={t} wg={wg} me={me} run={run} />

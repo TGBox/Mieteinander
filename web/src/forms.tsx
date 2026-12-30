@@ -2,7 +2,8 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import type { RecordModel } from "pocketbase";
 import { parseReading } from "../../shared/meters";
 import { formatEuro, parseEuro } from "../../shared/money";
-import { pb, type User } from "./api";
+import { messageOf, pb, type User } from "./api";
+import { shrink } from "./Photos";
 import { Card, DeleteButton } from "./ui";
 import type { Run } from "./useWg";
 
@@ -23,8 +24,10 @@ export type Field = {
     | "people"
     | "user"
     | "pick"
-    | "choice";
+    | "choice"
+    | "photos";
   required?: boolean;
+  /** Characters, or the number of pictures */
   max?: number;
   placeholder?: string;
   /** Value and label. "pick" saves numbers, "choice" saves text. */
@@ -76,6 +79,19 @@ function Input({
       </fieldset>
     );
   }
+  if (type === "photos")
+    return (
+      <label>
+        {label}
+        <input
+          className="upload"
+          type="file"
+          name={name}
+          accept="image/*"
+          multiple
+        />
+      </label>
+    );
   const common = { name, required, placeholder, maxLength: max };
   return (
     <label>
@@ -124,7 +140,12 @@ function read(form: FormData, fields: Field[], users: User[]): Values | string {
   const values: Values = {};
   for (const { name, type, label, required, exact } of fields) {
     const text = String(form.get(name) ?? "").trim();
-    if (type === "check") values[name] = form.has(name);
+    if (type === "photos")
+      // Browsers send an empty file if nothing was chosen
+      values[name] = form
+        .getAll(name)
+        .filter((file) => file instanceof File && file.size > 0);
+    else if (type === "check") values[name] = form.has(name);
     else if (type === "pick") values[name] = Number(text);
     else if (type === "people") {
       const people = form.getAll(name);
@@ -171,6 +192,14 @@ export function RecordForm({
     if (typeof values === "string") return setError(values);
     setError("");
     setBusy(true);
+    try {
+      for (const { name, type, max } of fields)
+        if (type === "photos")
+          values[name] = await shrink(values[name] as File[], max!);
+    } catch (e) {
+      setBusy(false);
+      return setError(messageOf(e));
+    }
     const saved = await onSave(values);
     setBusy(false);
     if (saved) form.reset();

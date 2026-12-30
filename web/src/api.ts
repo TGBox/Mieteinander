@@ -45,7 +45,11 @@ export type ChoreRun = RecordModel & {
   assignee: string;
   done: boolean;
   done_by: string;
+  /** Ticked "chore_steps" */
+  steps: string[];
 };
+/** Part of cleaning a room */
+export type ChoreStep = RecordModel & { chore: string; title: string };
 export type Absence = RecordModel & {
   user: string;
   from: Day;
@@ -319,6 +323,77 @@ export type MoveItem = RecordModel & {
   title: string;
   done: boolean;
   done_by: string;
+};
+
+/** The letterbox was emptied. At most one per day. */
+export type MailCheck = RecordModel & {
+  day: Day;
+  user: string;
+  created: string;
+};
+export type MailItem = RecordModel & {
+  /** Who it is for */
+  user: string;
+  kind: "letter" | "parcel";
+  state: "expected" | "waiting" | "collected";
+  title: string;
+  note: string;
+  /** When the delivery is expected, empty if nobody announced it */
+  day: Day;
+  time_from: string;
+  time_until: string;
+  /** Who will be there to take it */
+  home: string[];
+  photos: string[];
+  created_by: string;
+  arrived_by: string;
+  arrived_on: Day | "";
+};
+
+export type Gathering = RecordModel & {
+  kind: "cleaning" | "meeting";
+  title: string;
+  note: string;
+  /** The planned one of its "gathering_dates", empty while open */
+  chosen: string;
+  day: Day | "";
+  /** Exact or rough, such as "19:00" or "abends" */
+  time: string;
+  /** Months until the next one, 0 for a single one */
+  every: number;
+  /** Days until the summary is deleted, 0 for never */
+  keep_days: number;
+  reported_on: Day | "";
+  created_by: string;
+};
+export type GatheringDate = RecordModel & {
+  gathering: string;
+  day: Day;
+  time: string;
+  user: string;
+};
+export type Answer = "yes" | "other" | "no";
+export type GatheringAnswer = RecordModel & {
+  date: string;
+  user: string;
+  answer: Answer;
+};
+export type GatheringNote = RecordModel & {
+  gathering: string;
+  user: string;
+  text: string;
+  photos: string[];
+};
+export type AgendaItem = RecordModel & {
+  gathering: string;
+  title: string;
+  created_by: string;
+};
+export type AgendaComment = RecordModel & {
+  item: string;
+  user: string;
+  text: string;
+  created: string;
 };
 
 /** The only record in "household", created by the migration */

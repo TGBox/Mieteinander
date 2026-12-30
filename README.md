@@ -1,6 +1,6 @@
 # Mieteinander
 
-WG-App mit Konten, Putzplan, Aufgaben, Erinnerungen, Einkaufsliste, WG-Kasse, Kalender, Kochplan, Reservierungen, Dokumenten, Zählerständen, Bus, Wetter, Müllabfuhr, Geschäften in der Nähe und Veranstaltungen. React und TypeScript, dazu PocketBase als Server und Datenbank.
+WG-App mit Konten, Putzplan, Aufgaben, Erinnerungen, Einkaufsliste, WG-Kasse, Kalender, Kochplan, Reservierungen, Post und Paketen, Großputz und WG-Treffen, Dokumenten, Zählerständen, Bus, Wetter, Müllabfuhr, Geschäften in der Nähe und Veranstaltungen. React und TypeScript, dazu PocketBase als Server und Datenbank.
 
 ## Starten
 
@@ -81,6 +81,8 @@ docker compose up -d
 - Reist jemand mitten in der Woche ab, werden nur die Dienste dieser Person neu verteilt. Wer dazukommt, ist ab der nächsten Woche dabei.
 - Erledigtes und Getauschtes bleibt bei jeder Neuplanung stehen.
 
+- Zu jedem Raum lassen sich unter „Aufgaben“ Unteraufgaben festlegen. Sie sind jede Woche neu offen und werden einzeln abgehakt. Erst wenn alle erledigt sind, gilt der Raum als geputzt.
+
 Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 
 ## Benachrichtigungen
@@ -110,6 +112,20 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 - Unter „Pinnwand & Umfragen“ kann man eine Person darauf hinweisen, dass sie eine Hausregel nicht eingehalten hat. Nur sie sieht den Hinweis und kann ihn löschen.
 - Bei anonymen Hinweisen speichert der Server nicht, von wem sie sind, auch nicht in der Datenbank, den Sicherungen oder seinem Protokoll. Für die Grenze von fünf Hinweisen am Tag zählt er nur im Arbeitsspeicher mit, wie viele jemand verschickt hat.
 - Wer den Server betreibt, könnte den Datenverkehr trotzdem mitlesen oder den Code ändern. Auch Uhrzeit und Wortwahl können jemanden verraten.
+
+## Post und Pakete
+
+- Einmal am Tag hakt jemand ab, dass der Briefkasten geleert ist. Das steht auf der Startseite im Block „Post“. Wer die Startseite angepasst hat, blendet ihn dort selbst ein.
+- Ein erwartetes Paket kündigt man mit Tag und Zeitraum an. Andere tragen ein, ob sie dann zuhause sind, und bestätigen, dass es angekommen ist.
+- Für wen ein Brief oder Paket bereitliegt, bekommt eine Mitteilung, auf Wunsch mit Notiz und Fotos. Als abgeholt markiert es nur diese Person oder wer es eingetragen hat.
+
+## Großputz und WG-Treffen
+
+- Für jeden Termin gibt es drei Antworten: dabei, lieber ein anderer Tag, verhindert. Vorschlagen können alle, festlegen kann nur, wer eingeladen hat.
+- Ein wiederkehrender Großputz bleibt auf demselben Wochentag. Der nächste wird drei Wochen vorher angekündigt.
+- Danach schreiben alle, die zugesagt haben, die Zusammenfassung aus Stichpunkten, Texten und Bildern. Fehlt sie, erinnert die App bis zu dreimal daran. Beim Abschicken bekommen alle anderen eine Mitteilung in der App.
+- Beim Planen legt man fest, wie lange die Zusammenfassung bleibt. Danach löscht der Server sie samt Bildern.
+- Bei WG-Treffen können alle Punkte ergänzen und jeden Punkt kommentieren.
 
 ## Farben
 

@@ -3,23 +3,32 @@ import { addDays, localToday, mondayOf } from "../../shared/dates";
 import {
   type Absence,
   type Activity,
+  type AgendaComment,
+  type AgendaItem,
   type Balance,
   type Booking,
   type CalendarEvent,
   type CalendarLink,
   type Chore,
   type ChoreRun,
+  type ChoreStep,
   type Contact,
   type Contract,
   type Damage,
   type Dish,
   type Fact,
   type Feed,
+  type Gathering,
+  type GatheringAnswer,
+  type GatheringDate,
+  type GatheringNote,
   type GuestLink,
   type HouseDocument,
   type Household,
   type LandlordNews,
   type Loan,
+  type MailCheck,
+  type MailItem,
   type Meal,
   messageOf,
   type Meter,
@@ -92,6 +101,15 @@ export type Wg = {
   calendarLinks: CalendarLink[];
   places: OwnPlace[];
   ruleHints: RuleHint[];
+  steps: ChoreStep[];
+  mailChecks: MailCheck[];
+  mail: MailItem[];
+  gatherings: Gathering[];
+  gatheringDates: GatheringDate[];
+  gatheringAnswers: GatheringAnswer[];
+  gatheringNotes: GatheringNote[];
+  agendaItems: AgendaItem[];
+  agendaComments: AgendaComment[];
 };
 
 const since = () => addDays(mondayOf(localToday()), -28);
@@ -185,6 +203,30 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   calendarLinks: ["calendar_links", all("calendar_links", "id")],
   places: ["places", all("places", "name")],
   ruleHints: ["rule_hints", all("rule_hints", "-created")],
+  steps: ["chore_steps", all("chore_steps")],
+  mailChecks: ["mail_checks", latest("mail_checks", 2)],
+  mail: [
+    "mail_items",
+    // Of what was collected only the latest matters
+    async () => [
+      ...(await all<MailItem>("mail_items", "-created", () =>
+        pb.filter('state != "collected"'),
+      )()),
+      ...(
+        await pb.collection("mail_items").getList<MailItem>(1, 5, {
+          sort: "-arrived_on,-created",
+          filter: 'state = "collected"',
+          skipTotal: true,
+        })
+      ).items,
+    ],
+  ],
+  gatherings: ["gatherings", all("gatherings")],
+  gatheringDates: ["gathering_dates", all("gathering_dates", "day,time")],
+  gatheringAnswers: ["gathering_answers", all("gathering_answers")],
+  gatheringNotes: ["gathering_notes", all("gathering_notes")],
+  agendaItems: ["agenda_items", all("agenda_items", "position,created,id")],
+  agendaComments: ["agenda_comments", all("agenda_comments")],
 };
 const KEYS = Object.keys(SOURCES) as (keyof Wg)[];
 
