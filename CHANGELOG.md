@@ -1,8 +1,13 @@
 # Changelog
 
+## SemVer v0.16.0
+
+- 2026-12-30 (a0edbee): feat: group the navigation into seven areas with tabs
+
 ## SemVer v0.15.0
 
-- 2026-12-30 (595ef8a): feat: add mail and parcels, room steps, big cleanings and meetings
+- 2026-12-30 (59f3503): Merge pull request #9 from TGBox/claude/project-thread-o9yel3
+- 2026-12-30 (13db46e): feat: add mail and parcels, room steps, big cleanings and meetings
 
 ## SemVer v0.14.0
 
