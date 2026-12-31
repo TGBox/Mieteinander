@@ -156,6 +156,7 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 
 - Unter „Dein Konto“ wählt jede Person ihre Farbe im Putzrad und an den Einträgen, die alle sehen, und die Farben der App, die nur sie selbst sieht.
 - Zu helle oder zu dunkle App-Farben passt die App so weit an, dass Text lesbar bleibt.
+- Hell, Dunkel oder Automatisch (wie das Gerät) stellt man ebenfalls unter „Dein Konto“ ein. Das gilt nur für das jeweilige Gerät. Gedruckt wird immer hell.
 
 ## Kalender-Abo und Gästezugang
 

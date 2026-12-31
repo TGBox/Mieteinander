@@ -1,18 +1,51 @@
+/*
+ * "Bright" parts (highlight and mint) look the same in both appearances and always carry dark text.
+ * Accent and highlight can be chosen by each person, see Colors.tsx.
+ */
 :root {
-  --ground: #e9eef0;
-  --ink: #16232b;
-  --muted: #4d5f67;
-  --line: #d3dfe2;
-  --accent: #0b5a5e;
+  --accent-day: #0b5a5e;
+  --accent-night: #62c3c5;
   --highlight: #ffd23f;
   --mint: #a9d6c5;
-  --red: #a3260f;
+  --on-bright: #16232b;
   --sidebar: #16232b;
   font-family: "Inter Variable", sans-serif;
   font-size: 15px;
   line-height: 1.4;
   color: var(--ink);
   background: var(--ground);
+}
+:root,
+.hero {
+  color-scheme: light;
+  --ground: #e9eef0;
+  --surface: #fff;
+  --ink: #16232b;
+  --muted: #4d5f67;
+  --line: #d3dfe2;
+  --field: #75868d;
+  --accent: var(--accent-day);
+  --red: #a3260f;
+  --green: #0a6b3d;
+  --focus: #2f6fd0;
+  --edge: transparent;
+}
+/* Paper stays light */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --ground: #10181c;
+    --surface: #1b262c;
+    --ink: #e6edf0;
+    --muted: #a3b4bb;
+    --line: #33424a;
+    --field: #7b8f98;
+    --accent: var(--accent-night);
+    --red: #ff9c86;
+    --green: #74d6a0;
+    --focus: #86b6ff;
+    --edge: #ffffff66;
+  }
 }
 * {
   box-sizing: border-box;
@@ -49,7 +82,7 @@ small {
   color: var(--muted);
 }
 :focus-visible {
-  outline: 3px solid #2f6fd0;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -77,14 +110,14 @@ button:disabled {
 }
 .primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--surface);
 }
 .dark {
   background: var(--ink);
-  color: #fff;
+  color: var(--surface);
 }
 .secondary {
-  background: #fff;
+  background: var(--surface);
   color: var(--accent);
   border: 1.5px solid var(--accent);
   padding: 0 12px;
@@ -104,8 +137,8 @@ textarea {
   width: 100%;
   min-width: 0;
   padding: 0 12px;
-  border: 1.5px solid #75868d;
-  background: #fff;
+  border: 1.5px solid var(--field);
+  background: var(--surface);
   font-size: 16px;
 }
 label {
@@ -182,8 +215,8 @@ header {
   inset: auto 0 0;
   display: flex;
   padding: 6px 6px calc(8px + env(safe-area-inset-bottom));
-  background: #fff;
-  border-top: 1px solid #c3d0d4;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
 }
 .areas .brand {
   display: none;
@@ -204,7 +237,7 @@ header {
 }
 .areas a[aria-current] {
   background: var(--highlight);
-  color: var(--ink);
+  color: var(--on-bright);
 }
 .areas svg {
   fill: none;
@@ -228,11 +261,11 @@ header {
   font-size: 14px;
   font-weight: 600;
   color: var(--ink);
-  background: #fff;
+  background: var(--surface);
   text-decoration: none;
 }
 .tabs a[aria-current] {
-  color: #fff;
+  color: var(--surface);
   background: var(--accent);
 }
 .card .tabs a {
@@ -246,7 +279,7 @@ header {
   align-items: start;
 }
 .card {
-  background: #fff;
+  background: var(--surface);
   border-radius: 14px;
   padding: 18px;
   display: flex;
@@ -317,6 +350,7 @@ header {
   background: var(--ground);
 }
 .chip.good {
+  color: var(--on-bright);
   background: var(--mint);
 }
 .week {
@@ -337,6 +371,7 @@ header {
   gap: 16px;
   padding: 22px 20px;
   border-radius: 14px;
+  color: var(--ink);
   background: var(--highlight);
   font-size: 14px;
 }
@@ -376,7 +411,7 @@ header {
 }
 .check svg {
   fill: none;
-  stroke: #fff;
+  stroke: var(--surface);
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -385,7 +420,7 @@ header {
   background: var(--accent);
 }
 .check input:focus-visible + span {
-  outline: 3px solid #2f6fd0;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -453,7 +488,7 @@ img.avatar {
 .wheel .spoke,
 .wheel .wedge,
 .wheel .hub {
-  stroke: #fff;
+  stroke: var(--surface);
   stroke-width: 3;
 }
 .wheel .wedge {
@@ -487,7 +522,7 @@ img.avatar {
   justify-content: space-between;
   padding: 6px 8px 6px 16px;
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
   border: 1.5px solid var(--red);
 }
 
@@ -498,6 +533,9 @@ img.avatar {
   background: var(--highlight);
   align-items: center;
   justify-content: center;
+}
+[data-theme="dark"] .auth {
+  background: var(--ground);
 }
 .auth-inner {
   width: 100%;
@@ -546,7 +584,7 @@ img.avatar {
   outline-offset: 2px;
 }
 .colors input:focus-visible + span {
-  outline-color: #2f6fd0;
+  outline-color: var(--focus);
 }
 
 .me {
@@ -630,7 +668,7 @@ textarea {
   cursor: pointer;
 }
 .file:focus-within {
-  outline: 3px solid #2f6fd0;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .card > .secondary,
@@ -722,6 +760,7 @@ dd {
   padding: 2px 6px;
   border-radius: 6px;
   font-size: 12px;
+  color: var(--on-bright);
   background: var(--highlight);
 }
 
@@ -761,7 +800,7 @@ dd {
   font-weight: 700;
   line-height: 20px;
   text-align: center;
-  color: #fff;
+  color: var(--surface);
   background: var(--red);
 }
 .areas a.desktop {
@@ -851,6 +890,7 @@ dd {
   width: 14px;
   height: 34px;
   border-radius: 4px;
+  outline: 1px solid var(--edge);
 }
 .bin.rest {
   background: #4a4f52;
@@ -896,10 +936,13 @@ dd {
   background: var(--ground);
 }
 .choices button[aria-pressed="true"] {
-  color: #fff;
+  color: var(--surface);
   background: var(--accent);
 }
+/* Cameras need dark on light */
 .qr {
+  color: #16232b;
+  background: #fff;
   width: 200px;
   align-self: center;
 }
@@ -914,7 +957,7 @@ dd {
   border-radius: 8px;
   font-weight: 700;
   text-align: center;
-  color: #fff;
+  color: var(--surface);
   background: var(--ink);
 }
 .departure strong,
@@ -924,7 +967,7 @@ dd {
   font-variant-numeric: tabular-nums;
 }
 .live {
-  color: #0a6b3d;
+  color: var(--green);
 }
 .row > .link {
   flex: none;
@@ -966,11 +1009,11 @@ h3 {
   outline-offset: -2px;
 }
 .month button[aria-pressed="true"] {
-  color: var(--ink);
+  color: var(--on-bright);
   background: var(--highlight);
 }
 .month button:focus-visible {
-  outline: 3px solid #2f6fd0;
+  outline: 3px solid var(--focus);
 }
 .month button span {
   display: flex;
@@ -982,6 +1025,7 @@ h3 {
   width: 12px;
   height: 12px;
   border-radius: 50%;
+  outline: 1px solid var(--edge);
 }
 .month .mark {
   width: 8px;
@@ -1058,7 +1102,7 @@ a.button {
   border-radius: 10px;
   font-size: 14px;
   font-weight: 600;
-  color: #fff;
+  color: var(--surface);
   background: var(--accent);
   text-decoration: none;
 }
@@ -1147,7 +1191,7 @@ td {
 }
 .hero .check input:not(:checked) + span,
 .inset .choices button[aria-pressed="false"] {
-  background: #fff;
+  background: var(--surface);
 }
 .after > .steps {
   gap: 0;
@@ -1183,7 +1227,7 @@ td {
 }
 button[aria-pressed="true"].secondary {
   background: var(--highlight);
-  color: var(--ink);
+  color: var(--on-bright);
 }
 .agenda-items {
   margin: 0;

@@ -1,8 +1,12 @@
 # Changelog
 
+## SemVer v0.20.0
+
+- 2026-12-31 (e1078db): feat: add a dark appearance
+
 ## SemVer v0.19.0
 
-- 2026-12-31 (9b59438): feat: reset a password on the computer that runs the app
+- 2026-12-31 (659431c): feat: reset a password on the computer that runs the app
 
 ## SemVer v0.18.0
 
