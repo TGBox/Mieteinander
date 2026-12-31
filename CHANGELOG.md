@@ -1,8 +1,17 @@
 # Changelog
 
+## SemVer v0.20.0
+
+- 2026-12-31 (e1078db): feat: add a dark appearance
+
+## SemVer v0.19.0
+
+- 2026-12-31 (659431c): feat: reset a password on the computer that runs the app
+
 ## SemVer v0.18.0
 
-- 2026-12-31 (165d081): test: answer the weather job in the outside tests
+- 2026-12-31 (4fa47d3): Merge pull request #13 from TGBox/claude/project-thread-o9yel3
+- 2026-12-31 (af354a6): test: answer the weather job in the outside tests
 - 2026-12-31 (9653375): Merge pull request #12 from TGBox/claude/project-thread-o9yel3
 - 2026-12-30 (b33bb84): feat: let supplies and receipt lines belong to one person or the household
 

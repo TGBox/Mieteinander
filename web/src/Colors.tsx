@@ -1,11 +1,13 @@
-import { type CSSProperties, useRef } from "react";
+import { type CSSProperties, useRef, useState } from "react";
 import {
   asAccent,
   asHighlight,
+  asNightAccent,
   asSidebar,
   type Hex,
   textOn,
 } from "../../shared/colors";
+import { APPEARANCES, readAppearance, saveAppearance } from "./appearance";
 import { type Color, COLORS, pb, type User } from "./api";
 import { Card } from "./ui";
 import type { Run } from "./useWg";
@@ -105,9 +107,36 @@ export function applyTheme(user: Pick<User, "accent" | "highlight"> | null) {
   const set = (name: string, value: string) =>
     value ? style.setProperty(name, value) : style.removeProperty(name);
   const accent = user?.accent && asAccent(user.accent);
-  set("--accent", accent || "");
+  set("--accent-day", accent || "");
+  set("--accent-night", user?.accent ? asNightAccent(user.accent) : "");
   set("--sidebar", accent ? asSidebar(accent) : "");
   set("--highlight", user?.highlight ? asHighlight(user.highlight) : "");
+}
+
+function AppearanceChoice() {
+  const [chosen, setChosen] = useState(readAppearance);
+  return (
+    <>
+      <div className="choices" role="group" aria-label="Darstellung">
+        {APPEARANCES.map(([id, label]) => (
+          <button
+            key={id}
+            aria-pressed={id === chosen}
+            onClick={() => {
+              saveAppearance(id);
+              setChosen(id);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="muted">
+        Gilt für dieses Gerät. „Automatisch“ richtet sich nach dessen
+        Einstellung.
+      </p>
+    </>
+  );
 }
 
 export function ThemeOptions({ me, run }: { me: User; run: Run }) {
@@ -116,7 +145,10 @@ export function ThemeOptions({ me, run }: { me: User; run: Run }) {
   const { accent, highlight } = me;
   return (
     <Card title="Farben der App">
-      <p className="muted">Nur du siehst diese Farben.</p>
+      <AppearanceChoice />
+      <p className="muted">
+        Diese Farben siehst nur du, auf allen deinen Geräten.
+      </p>
       <div className="themes">
         {THEMES.map(([label, main, second]) => (
           <button

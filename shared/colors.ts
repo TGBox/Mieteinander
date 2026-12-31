@@ -52,6 +52,12 @@ export const textOn = (background: Hex): Hex =>
 /** Dark enough for links and for buttons with white text */
 export const asAccent = (hex: Hex): Hex => adjust(hex, "#000000", GROUND);
 
+/** The lightest background of the dark appearance. "--surface" in styles.css */
+export const NIGHT: Hex = "#1b262c";
+
+/** For the dark appearance: bright enough for links and for buttons with dark text */
+export const asNightAccent = (hex: Hex): Hex => adjust(hex, WHITE, NIGHT);
+
 /** Bright enough for dark text */
 export const asHighlight = (hex: Hex): Hex => adjust(hex, WHITE, INK);
 

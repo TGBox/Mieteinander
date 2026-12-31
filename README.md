@@ -120,6 +120,11 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 - Unter „Passwort vergessen?“ fordert man mit der E-Mail-Adresse einen Code an. Jemand anderes aus der WG erzeugt ihn unter „Unsere WG“ und gibt ihn persönlich weiter. E-Mails verschickt die App nicht.
 - Der Code gilt 30 Minuten, einmal und für höchstens fünf Versuche. Danach sind alle Geräte dieses Kontos abgemeldet.
 - Eine Person aus der WG könnte sich so Zugang zu einem fremden Konto verschaffen, aber nicht unbemerkt: Anfrage, Code und neues Passwort stehen bei allen in den Mitteilungen, auch wenn sie abgeschaltet sind, und wer den Code erzeugt hat, steht im Verlauf.
+- Kann niemand einen Code erzeugen, zum Beispiel weil es erst ein Konto gibt, setzt man das Passwort auf dem Windows-Rechner zurück, auf dem die App läuft. Das neue Passwort gibt man dort verdeckt ein, alle Daten bleiben erhalten:
+
+  ```
+  powershell -ExecutionPolicy Bypass -File deploy/passwort-zuruecksetzen.ps1
+  ```
 
 ## Miete
 
@@ -151,6 +156,7 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 
 - Unter „Dein Konto“ wählt jede Person ihre Farbe im Putzrad und an den Einträgen, die alle sehen, und die Farben der App, die nur sie selbst sieht.
 - Zu helle oder zu dunkle App-Farben passt die App so weit an, dass Text lesbar bleibt.
+- Hell, Dunkel oder Automatisch (wie das Gerät) stellt man ebenfalls unter „Dein Konto“ ein. Das gilt nur für das jeweilige Gerät. Gedruckt wird immer hell.
 
 ## Kalender-Abo und Gästezugang
 

@@ -10,6 +10,16 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
+    <script>
+      // Before the first paint, so that nothing flashes. See src/appearance.ts
+      const chosen = localStorage.getItem("appearance");
+      document.documentElement.dataset.theme =
+        chosen === "dark" ||
+        (chosen !== "light" &&
+          matchMedia("(prefers-color-scheme: dark)").matches)
+          ? "dark"
+          : "light";
+    </script>
     <title>Mieteinander</title>
   </head>
   <body>
