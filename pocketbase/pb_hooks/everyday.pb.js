@@ -2,11 +2,14 @@
 
 onRecordCreateRequest((e) => {
   const wg = require(`${__hooks}/lib/wg.js`);
+  require(`${__hooks}/lib/own.js`).checkOwner(e);
   const needed = e.record.getBool("needed");
   e.record.set("marked_by", needed && e.auth ? e.auth.id : "");
   e.next();
   // Ingredients of a meal come in bulk and do not need a notice each
-  if (needed && !e.requestInfo().body["quiet"]) {
+  // What is only for one person does not concern the others
+  const quiet = e.requestInfo().body["quiet"] || e.record.get("owner");
+  if (needed && !quiet) {
     const title = e.record.get("title");
     wg.log(e, `${title} steht auf der Einkaufsliste.`);
     require(`${__hooks}/lib/notices.js`).tellOthers(e, {
@@ -21,6 +24,7 @@ onRecordCreateRequest((e) => {
 
 onRecordUpdateRequest((e) => {
   const wg = require(`${__hooks}/lib/wg.js`);
+  require(`${__hooks}/lib/own.js`).checkOwner(e);
   const before = e.record.original();
   const needed = e.record.getBool("needed");
   const emptied = needed && !before.getBool("needed");
@@ -30,7 +34,8 @@ onRecordUpdateRequest((e) => {
     emptied ? me : needed ? before.get("marked_by") : "",
   );
   e.next();
-  if (emptied && !e.requestInfo().body["quiet"]) {
+  const quiet = e.requestInfo().body["quiet"] || e.record.get("owner");
+  if (emptied && !quiet) {
     const title = e.record.get("title");
     wg.log(e, `${title} ist leer.`);
     require(`${__hooks}/lib/notices.js`).tellOthers(e, {

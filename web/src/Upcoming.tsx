@@ -46,7 +46,9 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
         title: r.title,
         info: r.assignee ? "bist du wieder dran" : "ist wieder dran",
       });
-  const missing = wg.supplies.filter((s) => s.needed);
+  const missing = wg.supplies.filter(
+    (s) => s.needed && (!s.owner || s.owner === me.id),
+  );
   if (missing.length > 0)
     items.push({
       key: "supplies",

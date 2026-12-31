@@ -1146,7 +1146,7 @@ td {
   gap: 0;
 }
 .hero .check input:not(:checked) + span,
-.inset .choices button:not([aria-pressed="true"]) {
+.inset .choices button[aria-pressed="false"] {
   background: #fff;
 }
 .after > .steps {
@@ -1157,6 +1157,22 @@ td {
 }
 .letterbox .link {
   padding-left: 0;
+}
+.receipt-line {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.receipt-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 8px;
+}
+.choices .link {
+  color: var(--accent);
+  background: none;
 }
 .rules {
   margin: 0;

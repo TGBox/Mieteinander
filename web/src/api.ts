@@ -154,6 +154,16 @@ export type Purchase = RecordModel & {
   status: "logged" | "requested" | "paid" | "declined" | "auto";
   category: Category | "";
   note: string;
+  /** Pictures of the receipt */
+  photos: string[];
+};
+/** One line of a receipt. Without a purchase it is private to "user". */
+export type PurchaseItem = RecordModel & {
+  purchase: string;
+  user: string;
+  title: string;
+  amount: number;
+  bought_on: Day;
 };
 export type Balance = RecordModel & {
   amount: number;
@@ -203,6 +213,8 @@ export type Supply = RecordModel & {
   keep: boolean;
   needed: boolean;
   marked_by: string;
+  /** Empty means the whole household */
+  owner: string;
 };
 export type CalendarEvent = RecordModel & {
   title: string;

@@ -97,6 +97,8 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 
 - Wer das WG-Konto verwaltet, trägt den Kontostand ein und beantwortet Geldanfragen. Die App überweist nichts.
 - Wer auf der Einkaufsliste Dinge abhakt und den Betrag einträgt, legt damit einen Kauf an. Vorräte bleiben danach stehen und lassen sich wieder als leer markieren.
+- Vorräte und Posten auf der Einkaufsliste sind für die ganze WG oder nur für eine Person. Im Vorrat sehen alle, wem etwas gehört, ändern kann es nur diese Person. Persönliches auf der Einkaufsliste sieht nur sie selbst in der App.
+- Einen Kassenzettel kann man Posten für Posten eintragen und jeden der WG oder sich selbst zuordnen. Nur der WG-Teil zählt in Kasse und Statistik. Persönliche Posten mit Preis zeigt der Server nur der Person, die sie eingetragen hat.
 - Ein Einkaufsvorschlag ist angenommen, sobald mehr als die Hälfte der Anwesenden dafür ist.
 
 - Regelmäßige Ausgaben trägt die App am fälligen Tag selbst als Kauf ein. War der Server aus, holt sie es nach. Tage vor dem Anlegen bleiben leer.
