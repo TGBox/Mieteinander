@@ -15,7 +15,11 @@ let services: Server;
 const asked: string[] = [];
 let collections = [{ dt: "", fr: ["RM"] }];
 
-/** Stands in for the waste calendar, the map and the event feed. */
+/**
+ * Stands in for the waste calendar, the map, the weather and the event feed.
+ * The server also runs its jobs by itself at every full minute, so each service
+ * needs a real answer, even if no test asks for it.
+ */
 function answer(url: string): unknown {
   if (url.includes("getPlaces")) return [{ key: "ulm", value: "Ulm" }];
   if (url.includes("getGroupedStreets"))
@@ -38,6 +42,8 @@ function answer(url: string): unknown {
       ],
       calendar: collections,
     };
+  if (url.includes("open-meteo"))
+    return { daily: { time: [today], weather_code: [0] } };
   const at = { lat: 48.5, lon: 9.5 };
   if (url.includes("highway"))
     return {
@@ -55,6 +61,8 @@ function answer(url: string): unknown {
   return `<rss><channel><item id="7"><title>Größte Party</title><description><termin><jahr>${year}</jahr><monat>${month}</monat><tag>${day}</tag><uhrzeit>20:00</uhrzeit></termin></description><link>https://example.com/</link><category>Freizeit, Party</category></item></channel></rss>`;
 }
 
+const askedOf = (service: string) =>
+  asked.filter((url) => url.includes(service));
 const cron = async (name: string) => {
   await admin.crons.run(name);
   await new Promise((r) => setTimeout(r, 700));
@@ -121,9 +129,9 @@ describe("collection dates", () => {
     expect((await feed("waste"))!.data).toEqual({ state: "ok", until: later });
     expect(asked.join()).not.toMatch(/muster/i);
 
-    const count = asked.length;
+    const count = askedOf("awido").length;
     await cron("abfuhr");
-    expect(asked.length).toBe(count);
+    expect(askedOf("awido")).toHaveLength(count);
   });
 
   it("are replaced after a move and kept if the answer is empty", async () => {
@@ -162,7 +170,7 @@ describe("surroundings", () => {
       exact: true,
       places: [{ name: "Brot", kinds: ["bakery"], distance: 0 }],
     });
-    expect(asked).toHaveLength(2);
+    expect(askedOf("overpass")).toHaveLength(2);
     expect(asked.join()).not.toMatch(/muster/i);
     expect((await alex.collection("household").getOne(HOME)).lat).toBe(48.5);
   });
@@ -190,7 +198,6 @@ describe("server log", () => {
   it("contains no script errors", async () => {
     const errors = await scriptErrors(admin, 4);
     // The empty answer above is the only fault
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toContain("no collection dates");
+    expect(errors).toEqual([expect.stringContaining("no collection dates")]);
   });
 });
