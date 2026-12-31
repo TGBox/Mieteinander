@@ -2,7 +2,9 @@
 
 ## SemVer v0.18.0
 
-- 2026-12-30 (4908938): feat: let supplies and receipt lines belong to one person or the household
+- 2026-12-31 (165d081): test: answer the weather job in the outside tests
+- 2026-12-31 (9653375): Merge pull request #12 from TGBox/claude/project-thread-o9yel3
+- 2026-12-30 (b33bb84): feat: let supplies and receipt lines belong to one person or the household
 
 ## SemVer v0.17.0
 
