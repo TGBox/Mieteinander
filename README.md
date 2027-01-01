@@ -57,7 +57,7 @@ Dafür ist [Tailscale](https://tailscale.com/) vorbereitet, ein privates Netz f�
 
 1. Bei Tailscale ein Konto anlegen und in der Verwaltung unter „DNS“ MagicDNS und HTTPS-Zertifikate einschalten. Der Name der Adresse steht danach in öffentlichen Zertifikatslisten.
 2. `docker compose --profile handy up -d` ausführen.
-3. `docker compose --profile handy logs tailscale` zeigt einen Link. Im Browser öffnen und den Server bestätigen.
+3. `docker compose --profile handy logs tailscale` zeigt einen Link. Im Browser öffnen und den Server bestätigen. Danach in der Verwaltung beim Gerät `mieteinander` „Disable key expiry“ wählen, sonst muss man die Anmeldung regelmäßig erneuern.
 4. Tailscale auf den Handys installieren und die Mitbewohner in das Netz einladen.
 5. `https://mieteinander.<euer-netz>.ts.net` öffnen und zum Home-Bildschirm hinzufügen.
 
