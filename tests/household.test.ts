@@ -1481,6 +1481,7 @@ describe("candidates", () => {
   it("counts the votes by the same rule and lets people change their mind", async () => {
     const candidate = await alex.collection("candidates").create({
       name: "Toni",
+      contact: "0731 000000",
       day: addDays(today, 1),
       status: "accepted",
     });
@@ -1508,6 +1509,15 @@ describe("candidates", () => {
     expect((await notices(alex, "event_soon")).map((n) => n.title)).toContain(
       "Morgen: Besichtigung mit Toni",
     );
+    const link = await kim
+      .collection("calendar_links")
+      .create({ user: id(kim) });
+    const feed = await fetch(
+      kim.buildURL(`/api/wg/calendar/${link.token}.ics`),
+    ).then((answer) => answer.text());
+    expect(feed).toContain("SUMMARY:Besichtigung mit Toni");
+    expect(feed).not.toContain("0731 000000");
+    await kim.collection("calendar_links").delete(link.id);
     await kim.collection("candidates").delete(candidate.id);
   });
 });

@@ -550,6 +550,8 @@ describe("the app in the browser", () => {
     await see(search, "Dafür: Kim · Dagegen: niemand");
     await press(search, "Dafür");
     await see(card(kim, "Wer zieht ein?"), "Ihr seid dafür");
+    await open(kim, "kalender");
+    await see(kim, "Besichtigung mit Toni");
   });
 
   it("stores everything about the flat", async () => {

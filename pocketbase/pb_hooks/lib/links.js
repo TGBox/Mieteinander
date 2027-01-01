@@ -51,6 +51,7 @@ const DATED = {
   documents: "documents",
   contracts: "contracts",
   moves: "moves",
+  candidates: "candidates",
   meals: "meals",
 };
 
