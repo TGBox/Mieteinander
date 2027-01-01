@@ -6,6 +6,7 @@ import { amountFor, concerns, nextDue } from "../../shared/payments";
 import type { User } from "./api";
 import { paymentsOf } from "./Rent";
 import { isPast, pageOf, tookPart, unanswered } from "./Gatherings";
+import { isFresh, isFull } from "./Servings";
 import { Card, shortDay } from "./ui";
 import type { Wg } from "./useWg";
 
@@ -91,6 +92,18 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
           .join(" "),
       );
   }
+  for (const s of wg.servings)
+    if (s.cook !== me.id && isFresh(s))
+      items.push({
+        key: s.id,
+        tab: "mitessen",
+        title: `${wg.users.find((u) => u.id === s.cook)?.name ?? "Jemand"} hat gekocht: ${s.title}`,
+        info: s.eaters.includes(me.id)
+          ? "Du isst mit"
+          : isFull(s)
+            ? "Alles schon vergeben"
+            : "Isst du mit?",
+      });
   for (const m of wg.meals)
     if (m.day === today)
       items.push({

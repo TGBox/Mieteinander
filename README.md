@@ -1,6 +1,6 @@
 # Mieteinander
 
-WG-App mit Konten, Putzplan, Aufgaben, Erinnerungen, Einkaufsliste, WG-Kasse, Kalender, Kochplan, Reservierungen, Post und Paketen, Großputz und WG-Treffen, Dokumenten, Zählerständen, Bus, Wetter, Müllabfuhr, Geschäften in der Nähe und Veranstaltungen. React und TypeScript, dazu PocketBase als Server und Datenbank.
+WG-App mit Konten, Putzplan, Aufgaben, Erinnerungen, Einkaufsliste, WG-Kasse, Kalender, Kochplan, Mitessen, Reservierungen, Post und Paketen, Großputz und WG-Treffen, Dokumenten, Zählerständen, Bus, Wetter, Müllabfuhr, Geschäften in der Nähe und Veranstaltungen. React und TypeScript, dazu PocketBase als Server und Datenbank.
 
 ## Starten
 
@@ -136,6 +136,13 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 
 - Ein Rezept ist für alle sichtbar oder nur für die Person, die es angelegt hat. Wer den Server verwaltet, kann auch private lesen.
 - Favoriten setzt jede Person für sich, bei gemeinsamen Rezepten sehen die anderen sie.
+
+## Mitessen
+
+- Unter „Einkauf“, „Mitessen“ sagt man den anderen, dass Essen fertig ist, auf Wunsch mit Bildern, Kennzeichnung und Zutaten. Die Zutaten kommen aus einem Rezept oder werden eingetippt. Ein privates Rezept bleibt dabei privat.
+- Wer gerade da ist, bekommt eine Mitteilung. Passt das Essen nicht zu den eigenen Angaben oder fehlt die Kennzeichnung, steht das dabei.
+- Gibt es eine Zahl an Portionen, nimmt der Server nicht mehr Zusagen an. Nach dem nächsten Tag steht das Essen unter „Zuletzt gekocht“.
+- Ernährung, Unverträglichkeiten, Rauchen und Alkohol sind freiwillige Angaben in „Dein Konto“. Nur die Mitbewohner sehen sie, Gäste nicht.
 
 ## Post und Pakete
 

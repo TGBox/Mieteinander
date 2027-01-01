@@ -28,6 +28,7 @@ import { Recipes } from "./Recipes";
 import { Rent } from "./Rent";
 import { Rules } from "./Rules";
 import { Search } from "./Search";
+import { Servings } from "./Servings";
 import { Shopping } from "./Shopping";
 import { Stashes } from "./Stashes";
 import { Stats } from "./Stats";
@@ -183,6 +184,9 @@ function Home({ userId }: { userId: string }) {
           <Bookings wg={wg} me={me} run={run} />
         )}
         {wg && me && tab === "kochen" && <Meals wg={wg} me={me} run={run} />}
+        {wg && me && tab === "mitessen" && (
+          <Servings wg={wg} me={me} run={run} />
+        )}
         {wg && tab === "dokumente" && <Documents wg={wg} run={run} />}
         {wg && tab === "vertraege" && <Contracts wg={wg} run={run} />}
         {wg && tab === "verleih" && <Loans wg={wg} run={run} />}

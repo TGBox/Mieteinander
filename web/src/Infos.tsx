@@ -1,8 +1,10 @@
+import { HABITS, type Habit } from "../../shared/food";
 import { type Field, RecordCard } from "./forms";
 import { Address, Wifi } from "./Household";
 import { GuestAccess } from "./Guest";
 import { Landlords } from "./Landlords";
 import { Phone } from "./Phone";
+import { dietsOf } from "./Servings";
 import { Avatar, Card, fullDay } from "./ui";
 import type { Run, Wg } from "./useWg";
 import { Waste } from "./Waste";
@@ -28,6 +30,8 @@ const FACT: Field[] = [
   },
   { name: "value", label: "Wert", type: "area", required: true, max: 500 },
 ];
+const habit = (key: Habit) => HABITS.find(([k]) => k === key)![1].toLowerCase();
+
 function PeopleData({ wg }: { wg: Wg }) {
   return (
     <Card title="Mitbewohner erreichen">
@@ -44,6 +48,9 @@ function PeopleData({ wg }: { wg: Wg }) {
                 {u.emergency_phone && <Phone number={u.emergency_phone} />}
               </small>
             )}
+            {dietsOf(u) && <small>Essen: {dietsOf(u)}</small>}
+            {u.smokes && <small>Raucht: {habit(u.smokes)}</small>}
+            {u.drinks && <small>Trinkt Alkohol: {habit(u.drinks)}</small>}
             {u.about && <small className="lines">{u.about}</small>}
           </div>
         </div>

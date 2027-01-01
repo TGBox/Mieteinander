@@ -127,6 +127,11 @@ export const KINDS = [
   },
   { kind: "meal_new", group: "Kochplan", label: "Jemand kocht" },
   {
+    kind: "food_ready",
+    group: "Kochplan",
+    label: "Es gibt Essen, und du kannst mitessen",
+  },
+  {
     kind: "loan_due",
     group: "Verleih",
     label: "Etwas Geliehenes soll zurück",
