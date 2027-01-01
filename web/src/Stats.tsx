@@ -11,6 +11,7 @@ import type { Wg } from "./useWg";
 
 const MONTHS = 12;
 const HEIGHT = 140;
+const AUTO = "auto";
 
 type History = { purchases: Purchase[]; runs: ChoreRun[] };
 
@@ -185,12 +186,14 @@ function Spending({ purchases, wg }: { purchases: Purchase[]; wg: Wg }) {
             <Bars
               rows={sumBy(
                 recent,
-                (p) => p.buyer,
+                (p) => (p.status === "auto" ? AUTO : p.buyer),
                 (p) => p.amount,
               ).map(({ key, sum }) => ({
                 label:
-                  wg.users.find((u) => u.id === key)?.name ??
-                  "Regelmäßig vom WG-Konto",
+                  key === AUTO
+                    ? "Regelmäßig vom WG-Konto"
+                    : (wg.users.find((u) => u.id === key)?.name ??
+                      "Ausgezogen"),
                 value: sum,
                 text: formatEuro(sum),
               }))}

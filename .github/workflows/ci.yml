@@ -35,5 +35,5 @@ jobs:
 
       - name: Server Tests
         run: |
-          (cd server && go build -o pocketbase .)
+          (cd server && go test . && go build -o pocketbase .)
           POCKETBASE_BIN="$PWD/server/pocketbase" npm run test:server

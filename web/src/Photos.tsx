@@ -1,4 +1,4 @@
-import type { ChangeEvent } from "react";
+import { type ChangeEvent, useEffect, useState } from "react";
 import type { RecordModel } from "pocketbase";
 import { Hint, pb } from "./api";
 import { toPhoto } from "./image";
@@ -16,6 +16,43 @@ export function shrink(files: File[], max: number): Promise<File[]> {
   );
 }
 
+/** The server accepts a token for an hour, see the migration "protected_photos" */
+const TOKEN_MS = 50 * 60_000;
+const CHECK_MS = 60_000;
+let known = { user: "", until: 0, token: Promise.resolve("") };
+
+/** One token for all pictures on the page */
+function fileToken(): Promise<string> {
+  const user = pb.authStore.record?.id ?? "";
+  if (known.user !== user || known.until < Date.now()) {
+    known = { user, until: Date.now() + TOKEN_MS, token: pb.files.getToken() };
+    known.token.catch(() => (known.until = 0));
+  }
+  return known.token;
+}
+
+/** Only people who are signed in can open the pictures. Empty until the server has answered. */
+function useFileToken(): string {
+  const [token, setToken] = useState("");
+  useEffect(() => {
+    let active = true;
+    const load = () =>
+      void fileToken().then(
+        (next) => active && setToken(next),
+        () => undefined,
+      );
+    load();
+    const timer = window.setInterval(load, CHECK_MS);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, []);
+  return token;
+}
+
 /** Small pictures that open in full size */
 export function PhotoList({
   record,
@@ -27,18 +64,19 @@ export function PhotoList({
   /** Without it the pictures cannot be deleted */
   onDelete?: (photo: string) => unknown;
 }) {
-  if (record.photos.length === 0) return null;
+  const token = useFileToken();
+  if (record.photos.length === 0 || !token) return null;
   return (
     <div className="photos">
       {record.photos.map((photo, i) => (
         <div key={photo}>
           <a
-            href={pb.files.getURL(record, photo)}
+            href={pb.files.getURL(record, photo, { token })}
             target="_blank"
             rel="noreferrer"
           >
             <img
-              src={pb.files.getURL(record, photo, { thumb: "160x160" })}
+              src={pb.files.getURL(record, photo, { thumb: "160x160", token })}
               alt={`Foto ${i + 1} zu ${title}`}
             />
           </a>

@@ -57,7 +57,13 @@ export function toCalendar(entries: FeedEntry[], now: Date): string {
         // The end is the first day that no longer belongs to it
         `DTEND;VALUE=DATE:${compact(addDays(e.until, 1))}`,
       );
-    if (e.yearly) lines.push("RRULE:FREQ=YEARLY");
+    if (e.yearly)
+      lines.push(
+        // 29 February moves to the 28th in other years, as in the app itself
+        e.from.endsWith("-02-29")
+          ? "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1"
+          : "RRULE:FREQ=YEARLY",
+      );
     lines.push(`SUMMARY:${escape(e.title)}`);
     if (e.note) lines.push(`DESCRIPTION:${escape(e.note)}`);
     lines.push("END:VEVENT");

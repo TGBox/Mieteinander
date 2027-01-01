@@ -3,6 +3,7 @@ package main
 
 import (
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"time"
@@ -57,6 +58,15 @@ func pushKeys() (map[string]string, error) {
 	return map[string]string{"publicKey": public, "privateKey": private}, err
 }
 
+// The HTTPS proxy runs on this machine. Anyone else who sends this header only wants
+// to look like many different devices and get around the limit for sign-in attempts.
+func dropForeignProxyHeader(r *http.Request) {
+	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
+		r.Header.Del("X-Forwarded-For")
+	}
+}
+
 func main() {
 	app := pocketbase.New()
 
@@ -79,6 +89,14 @@ func main() {
 		Func: func(e *core.ServeEvent) error {
 			// Without an admin, PocketBase would open its setup page in the browser on every start.
 			e.InstallerFunc = nil
+			e.Router.Bind(&hook.Handler[*core.RequestEvent]{
+				Id: "wgProxyHeader",
+				Func: func(e *core.RequestEvent) error {
+					dropForeignProxyHeader(e.Request)
+					return e.Next()
+				},
+				Priority: -99999, // before the limits are checked
+			})
 			if publicDir != "" && !e.Router.HasRoute(http.MethodGet, "/{path...}") {
 				e.Router.GET("/{path...}", apis.Static(os.DirFS(publicDir), true))
 			}

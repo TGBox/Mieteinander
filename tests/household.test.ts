@@ -323,6 +323,25 @@ describe("shared account", () => {
       source: "manual",
     });
   });
+
+  it("keeps the receipt and never turns a purchase into a regular cost", async () => {
+    const bought = await alex.collection("purchases").create({
+      ...purchase("requested"),
+      photos: [new File([new Uint8Array(png)], "beleg.png")],
+    });
+    const paid = await kim
+      .collection("purchases")
+      .update(bought.id, { status: "paid", "photos-": bought.photos[0] });
+    expect(paid.photos).toEqual(bought.photos);
+    const logged = await alex
+      .collection("purchases")
+      .create(purchase("logged"));
+    expect(
+      await status(
+        alex.collection("purchases").update(logged.id, { status: "auto" }),
+      ),
+    ).toBe(400);
+  });
 });
 
 describe("proposals", () => {
@@ -526,6 +545,11 @@ describe("living together", () => {
       .collection("meals")
       .update(meal.id, { "eaters+": id(robin) });
     expect(now.eaters).toEqual([id(kim), id(robin)]);
+    // Everyone only speaks for themselves
+    const foreign = await robin
+      .collection("meals")
+      .update(meal.id, { eaters: [id(alex)] });
+    expect(foreign.eaters).toEqual([id(kim)]);
   });
 
   it("shares cooked food and respects what everyone eats", async () => {
@@ -576,7 +600,11 @@ describe("living together", () => {
       photos: food["photos"],
       eaters: [id(robin)],
     });
-    expect((await fetch(alex.files.getURL(food, food["photos"][0]))).ok).toBe(
+    // Only people who are signed in can open the pictures
+    const photo = food["photos"][0] as string;
+    const token = await kim.files.getToken();
+    expect((await fetch(alex.files.getURL(food, photo))).status).toBe(404);
+    expect((await fetch(alex.files.getURL(food, photo, { token }))).ok).toBe(
       true,
     );
     expect(await status(servings(robin).delete(food.id))).toBe(404);
@@ -728,6 +756,12 @@ describe("comfort", () => {
     ])
       expect(text).toContain(part);
     expect(text).not.toContain("Fremdes");
+    // The address would let everybody in who can read the log
+    await new Promise((r) => setTimeout(r, 3500)); // see scriptErrors
+    const logged = await admin.logs.getList(1, 1, {
+      filter: `data.url ~ "${link.token}"`,
+    });
+    expect(logged.totalItems).toBe(0);
     await links.delete(link.id);
     expect((await fetch(url)).status).toBe(404);
   });
@@ -927,6 +961,14 @@ describe("letterbox and parcels", () => {
     expect(letter["photos"]).toHaveLength(1);
     expect((await notices(robin, "mail_here"))[0]!.body).toContain("Finanzamt");
     expect(await notices(kim, "mail_here")).toHaveLength(1); // the parcel
+    const removePhoto = (pb: PocketBase) =>
+      status(
+        pb
+          .collection("mail_items")
+          .update(letter.id, { "photos-": letter["photos"][0] }),
+      );
+    expect(await removePhoto(kim)).toBe(403);
+    expect(await removePhoto(robin)).toBe(200);
     const remove = (pb: PocketBase) =>
       status(pb.collection("mail_items").delete(letter.id));
     expect(await remove(kim)).toBe(404);

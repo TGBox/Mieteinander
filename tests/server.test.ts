@@ -42,6 +42,12 @@ describe("accounts", () => {
     ).toBe(400);
   });
 
+  it("does not let strangers guess the code in batches", async () => {
+    const batch = client().createBatch();
+    batch.collection("users").create(account("Fremd", "falsch"));
+    expect(await status(batch.send())).toBe(401);
+  });
+
   it("creates four accounts and spreads the current week over all four", async () => {
     alex = await moveIn("Alex");
     kim = await moveIn("Kim");
@@ -205,6 +211,28 @@ describe("tasks", () => {
     expect(
       await status(alex.collection("activity").create({ text: "erfunden" })),
     ).toBe(403);
+  });
+});
+
+describe("moving out", () => {
+  it("removes the account with everything that belongs to it", async () => {
+    const gone = id(sam);
+    await sam.collection("tasks").create({ title: "Bad", assignee: gone });
+    await sam
+      .collection("absences")
+      .create({ user: gone, from: week, until: week });
+    await sam.collection("bookings").create({
+      what: "bath",
+      user: gone,
+      start: new Date().toISOString(),
+      end: new Date(Date.now() + 3_600_000).toISOString(),
+    });
+    const admin = await wg.admin();
+    expect(await status(admin.collection("users").delete(gone))).toBe(200);
+    expect(await status(sam.collection("users").authRefresh())).toBe(401);
+    const next = assignees(await runs(alex, addDays(week, 7)));
+    expect(next).not.toContain(gone);
+    expect(next).not.toContain("");
   });
 });
 

@@ -110,10 +110,16 @@ routerAdd("POST", "/api/wg/guest", (e) =>
   ),
 );
 
-routerAdd("GET", "/api/wg/calendar/{file}", (e) => {
-  const token = e.request.pathValue("file").replace(/\.ics$/, "");
-  const text = require(`${__hooks}/lib/links.js`).calendar(e.app, token);
-  e.response.header().set("Content-Type", "text/calendar; charset=utf-8");
-  e.response.header().set("Cache-Control", "private, no-store");
-  return e.string(200, text);
-});
+// Calendar apps need the token in the address, so a successful visit is not logged
+routerAdd(
+  "GET",
+  "/api/wg/calendar/{file}",
+  (e) => {
+    const token = e.request.pathValue("file").replace(/\.ics$/, "");
+    const text = require(`${__hooks}/lib/links.js`).calendar(e.app, token);
+    e.response.header().set("Content-Type", "text/calendar; charset=utf-8");
+    e.response.header().set("Cache-Control", "private, no-store");
+    return e.string(200, text);
+  },
+  $apis.skipSuccessActivityLog(),
+);

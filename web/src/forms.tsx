@@ -256,6 +256,15 @@ function read(form: FormData, fields: Field[], users: User[]): Values | string {
   return values;
 }
 
+/** What was typed, to notice whether somebody went on typing */
+const textOf = (form: HTMLFormElement) =>
+  JSON.stringify(
+    [...new FormData(form)].map(([name, value]) => [
+      name,
+      value instanceof File ? value.name : value,
+    ]),
+  );
+
 export function RecordForm({
   fields,
   initial = {},
@@ -284,6 +293,7 @@ export function RecordForm({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
+    const sent = textOf(form);
     const values = read(new FormData(form), fields, users);
     if (typeof values === "string") return setError(values);
     setError("");
@@ -300,7 +310,8 @@ export function RecordForm({
     setBusy(false);
     if (!saved) return;
     announce(message);
-    if (!keep) form.reset();
+    // The next entry may already be half typed by the time this one is saved
+    if (!keep && textOf(form) === sent) form.reset();
   }
   return (
     <form className={`fields ${className}`} onSubmit={save}>
