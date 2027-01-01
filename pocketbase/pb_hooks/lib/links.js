@@ -35,78 +35,40 @@ function guestView(app, token) {
   };
 }
 
+/** The collections behind the calendar, by the names shared/agenda.ts uses */
+const DATED = {
+  users: "users",
+  chores: "chores",
+  runs: "chore_runs",
+  absences: "absences",
+  tasks: "tasks",
+  routines: "routines",
+  events: "events",
+  gatherings: "gatherings",
+  mail: "mail_items",
+  waste: "waste_dates",
+  landlordNews: "landlord_news",
+  documents: "documents",
+  contracts: "contracts",
+  moves: "moves",
+  meals: "meals",
+};
+
 /** What concerns this person or everyone, for the calendar on the phone */
 function calendar(app, token) {
   const me = byToken(app, "calendar_links", token).get("user");
   const today = shared.localToday();
-  const since = shared.addDays(today, -PAST_DAYS);
-  const on = (record, field, title) => ({
-    uid: record.id,
-    from: record.get(field),
-    until: record.get(field),
-    title,
-  });
-  const from = (name, filter) => all(app, name, filter, "", { since, me });
+  const dated = {};
+  for (const key of Object.keys(DATED))
+    dated[key] = all(app, DATED[key]).map((r) =>
+      JSON.parse(JSON.stringify(r.publicExport())),
+    );
   return shared.toCalendar(
-    [
-      ...from("events", "until >= {:since}").map((r) => ({
-        uid: r.id,
-        from: r.get("from"),
-        until: r.get("until"),
-        time: r.get("time"),
-        title: r.get("title"),
-        note: r.get("note"),
-      })),
-      ...from("gatherings", "day >= {:since}").map((r) => ({
-        ...on(r, "day", r.get("title")),
-        time: shared.clockOf(r.get("time")),
-        note: [r.get("time"), r.get("note")].filter(Boolean).join("\n"),
-      })),
-      ...from("chore_runs", "assignee = {:me} && week >= {:since}").map(
-        (r) => ({
-          uid: r.id,
-          from: r.get("week"),
-          until: shared.addDays(r.get("week"), 6),
-          title: `Putzdienst: ${app.findRecordById("chores", r.get("chore")).get("title")}`,
-        }),
-      ),
-      ...from("waste_dates", "date >= {:since}").map((r) =>
-        on(r, "date", `${shared.wasteLabel(r.get("kind"))} wird abgeholt`),
-      ),
-      ...from("tasks", 'assignee = {:me} && done = false && due_on != ""').map(
-        (r) => on(r, "due_on", r.get("title")),
-      ),
-      ...from("routines", 'assignee = {:me} || assignee = ""').map((r) =>
-        on(r, "next_on", r.get("title")),
-      ),
-      ...from("landlord_news", "day >= {:since}").map((r) =>
-        on(r, "day", r.get("title")),
-      ),
-      ...from("documents", "deadline >= {:since}").map((r) =>
-        on(r, "deadline", `Frist: ${r.get("title")}`),
-      ),
-      ...from("contracts", "cancel_by >= {:since}")
-        .filter((r) => {
-          const holders = r.getStringSlice("holders");
-          return holders.length === 0 || holders.includes(me);
-        })
-        .map((r) => on(r, "cancel_by", `${r.get("title")} kündigen`)),
-      ...from("moves", "day >= {:since}").map((r) =>
-        on(
-          r,
-          "day",
-          `${r.get("name")} zieht ${r.get("kind") === "in" ? "ein" : "aus"}`,
-        ),
-      ),
-      ...from(
-        "meals",
-        "day >= {:since} && (cook = {:me} || eaters.id ?= {:me})",
-      ).map((r) => on(r, "day", `Essen: ${r.get("title")}`)),
-      ...from("users", 'birthday != ""').map((r) => ({
-        ...on(r, "birthday", `${r.get("name")} hat Geburtstag`),
-        yearly: true,
-      })),
-    ],
+    shared.toFeed(
+      shared.agendaOf(dated, me),
+      shared.addDays(today, -PAST_DAYS),
+      today,
+    ),
     new Date(),
   );
 }

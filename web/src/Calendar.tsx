@@ -1,157 +1,53 @@
 import { type FormEvent, useState } from "react";
-import { birthdayIn, firstOfMonth, monthPage } from "../../shared/calendar";
+import {
+  type AgendaEntry,
+  agendaOf,
+  entriesBetween,
+  EVENTS,
+} from "../../shared/agenda";
+import { firstOfMonth, monthPage } from "../../shared/calendar";
 import { type Day, localToday } from "../../shared/dates";
-import { GATHERINGS, sayTime } from "../../shared/gatherings";
-import { wasteLabel } from "../../shared/notices";
 import { addMonths } from "../../shared/payments";
 import { Cards } from "./Cards";
 import { pb, type User } from "./api";
-import { deliveryTime } from "./Mail";
 import { SAVED } from "./Toast";
 import { Card, DeleteButton, longDay, monthName, shortDay } from "./ui";
 import type { Run, Wg } from "./useWg";
 
-const KINDS = {
-  visit: "Besuch",
-  party: "Feier",
-  quiet: "Ruhezeit",
-  other: "Termin",
-} as const;
+const COLORS: Partial<Record<AgendaEntry["kind"], "event" | "away" | "waste">> =
+  {
+    events: "event",
+    gatherings: "event",
+    moves: "event",
+    users: "event",
+    meals: "event",
+    absences: "away",
+    waste: "waste",
+  };
 
-type Entry = {
+type Entry = AgendaEntry & {
   key: string;
-  from: Day;
-  until: Day;
-  title: string;
-  info: string;
   color: "event" | "away" | "waste" | "duty";
   onDelete?: () => unknown;
 };
 
-/** Everything in the household that has a date */
 function entriesOf(wg: Wg, me: User, run: Run, page: Day[]): Entry[] {
-  const last = page.at(-1)!;
-  const name = (id: string) =>
-    wg.users.find((u) => u.id === id)?.name ?? "Unbekannt";
-  const one = (day: Day) => ({ from: day, until: day });
-  const entries: Entry[] = [
-    ...wg.events.map((e) => ({
-      key: e.id,
-      from: e.from,
-      until: e.until,
-      title: e.title,
-      info: [
-        KINDS[e.kind],
-        e.time && `${e.time} Uhr`,
-        name(e.created_by),
-        e.note,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      color: "event" as const,
-      onDelete:
-        e.created_by === me.id
-          ? () => run(() => pb.collection("events").delete(e.id))
-          : undefined,
-    })),
-    ...wg.gatherings
-      .filter((g) => g.day)
-      .map((g) => ({
-        key: g.id,
-        ...one(g.day),
-        title: g.title,
-        info: [GATHERINGS[g.kind], sayTime(g.time)].filter(Boolean).join(" · "),
-        color: "event" as const,
-      })),
-    ...wg.mail
-      .filter((m) => m.state === "expected")
-      .map((m) => ({
-        key: m.id,
-        ...one(m.day),
-        title: `Paket für ${name(m.user)}`,
-        info: deliveryTime(m),
-        color: "duty" as const,
-      })),
-    ...wg.absences.map((a) => ({
-      key: a.id,
-      from: a.from,
-      until: a.until || "9999-12-31",
-      title: `${name(a.user)} ist weg`,
-      info: a.until ? "" : "bis auf Weiteres",
-      color: "away" as const,
-      onDelete:
-        a.user === me.id && a.from > localToday()
-          ? () => run(() => pb.collection("absences").delete(a.id))
-          : undefined,
-    })),
-    ...wg.waste.map((w) => ({
-      key: w.id,
-      ...one(w.date),
-      title: wasteLabel(w.kind),
-      info: "wird abgeholt",
-      color: "waste" as const,
-    })),
-    ...wg.tasks
-      .filter((t) => t.due_on && !t.done)
-      .map((t) => ({
-        key: t.id,
-        ...one(t.due_on),
-        title: t.title,
-        info: `fällig, ${name(t.assignee)}`,
-        color: "duty" as const,
-      })),
-    ...wg.landlordNews
-      .filter((n) => n.day)
-      .map((n) => ({
-        key: n.id,
-        ...one(n.day),
-        title: n.title,
-        info: "vom Vermieter",
-        color: "duty" as const,
-      })),
-    ...wg.documents
-      .filter((d) => d.deadline)
-      .map((d) => ({
-        key: d.id,
-        ...one(d.deadline),
-        title: d.title,
-        info: "Frist",
-        color: "duty" as const,
-      })),
-    ...wg.contracts
-      .filter((c) => c.cancel_by)
-      .map((c) => ({
-        key: c.id,
-        ...one(c.cancel_by),
-        title: `${c.title} kündigen`,
-        info: "Frist",
-        color: "duty" as const,
-      })),
-    ...wg.moves.map((m) => ({
-      key: m.id,
-      ...one(m.day),
-      title: `${m.name} zieht ${m.kind === "in" ? "ein" : "aus"}`,
-      info: "",
-      color: "event" as const,
-    })),
-    ...wg.users
-      .filter((u) => u.birthday)
-      // A page can show days of two years
-      .flatMap((u) =>
-        [
-          ...new Set([page[0]!, last].map((d) => birthdayIn(u.birthday, d))),
-        ].map((day) => ({
-          key: u.id + day,
-          ...one(day),
-          title: `${u.name} hat Geburtstag`,
-          info: "",
-          color: "event" as const,
-        })),
-      ),
-  ];
-  return entries
-    .filter((e) => e.from <= last && e.until >= page[0]!)
-    .sort((a, b) => a.from.localeCompare(b.from));
+  const own = (e: AgendaEntry) =>
+    e.kind === "events"
+      ? wg.events.some((x) => x.id === e.id && x.created_by === me.id)
+      : e.kind === "absences" &&
+        e.from > localToday() &&
+        wg.absences.some((x) => x.id === e.id && x.user === me.id);
+  return entriesBetween(agendaOf(wg, me.id), page[0]!, page.at(-1)!).map(
+    (e) => ({
+      ...e,
+      key: e.id + e.from,
+      color: COLORS[e.kind] ?? "duty",
+      onDelete: own(e)
+        ? () => run(() => pb.collection(e.kind).delete(e.id))
+        : undefined,
+    }),
+  );
 }
 
 function NewEntry({
@@ -173,7 +69,8 @@ function NewEntry({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim();
-    const until = text("until") || from;
+    // An open end means "until further notice" for absences, one day for the rest
+    const until = text("until") || (away ? "" : from);
     const saved = await run(
       () =>
         away
@@ -196,7 +93,7 @@ function NewEntry({
       <label>
         Was?
         <select value={kind} onChange={(e) => setKind(e.target.value)}>
-          {Object.entries(KINDS).map(([value, label]) => (
+          {Object.entries(EVENTS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
@@ -226,7 +123,7 @@ function NewEntry({
           />
         </label>
         <label>
-          Bis (leer: ein Tag)
+          {away ? "Bis (leer: bis auf Weiteres)" : "Bis (leer: ein Tag)"}
           <input type="date" name="until" min={from} />
         </label>
         {!away && (
@@ -265,7 +162,7 @@ export function Calendar({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   const page = monthPage(month);
   const entries = entriesOf(wg, me, run, page);
   const on = (day: Day) =>
-    entries.filter((e) => e.from <= day && e.until >= day);
+    entries.filter((e) => e.from <= day && (!e.until || e.until >= day));
   const later = entries.filter((e) => e.from > selected);
 
   const turn = (count: number) => {
@@ -280,9 +177,10 @@ export function Calendar({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
         <b>{e.title}</b>
         <small>
           {[
-            e.from !== e.until &&
-              e.until < "9999" &&
-              `${shortDay(e.from)} bis ${shortDay(e.until)}`,
+            !e.until
+              ? `ab ${shortDay(e.from)}`
+              : e.from !== e.until &&
+                `${shortDay(e.from)} bis ${shortDay(e.until)}`,
             e.info,
           ]
             .filter(Boolean)
@@ -385,8 +283,8 @@ function Subscription({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   return (
     <Card title="Im Handykalender anzeigen">
       <p className="muted">
-        Termine, deine Dienste und Aufgaben, Müllabfuhr und Geburtstage
-        erscheinen in deinem normalen Kalender und bleiben dort aktuell.
+        Alles aus diesem Kalender erscheint auch in deinem normalen Kalender und
+        bleibt dort aktuell.
       </p>
       {link ? (
         <>

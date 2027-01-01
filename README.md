@@ -167,6 +167,8 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 
 ## Kalender-Abo und Gästezugang
 
+- Der Kalender in der App und das Abo auf dem Handy zeigen dieselben Einträge: alles, was die ganze WG betrifft, dazu deine eigenen Putzdienste, Aufgaben, Verträge und Essen. Welche das sind, steht nur in `shared/agenda.ts`.
+- Eine Abwesenheit ohne Ende gilt überall bis auf Weiteres. Im Handykalender reicht sie ein Jahr voraus und verlängert sich bei jedem Abruf.
 - Beides sind geheime Links, die ohne Anmeldung funktionieren und sich jederzeit löschen lassen. Danach sind sie sofort ungültig.
 - Der Gästezugang zeigt WLAN, Hausregeln, Adresse und Busse, sonst nichts. Man kann ihn auf dem eigenen Handy zeigen, scannen lassen oder als Aushang drucken.
 - Beide Links gehen nur auf Geräten, die den Server erreichen. Google Kalender ruft Abos über das Internet ab und scheitert deshalb an einer privaten Adresse. Das iPhone und Apps wie ICSx⁵ fragen selbst nach.
