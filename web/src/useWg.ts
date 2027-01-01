@@ -257,27 +257,33 @@ const KEYS = Object.keys(SOURCES) as (keyof Wg)[];
 export function useWg() {
   const [data, setData] = useState<Partial<Wg>>({});
   const [error, setError] = useState("");
-  const [tickets] = useState(() => new Map<keyof Wg, number>());
+  const [asked] = useState(() => new Map<keyof Wg, number>());
+  const [shown] = useState(() => new Map<keyof Wg, number>());
 
   const reload = useCallback(
     async (keys: (keyof Wg)[] = KEYS) => {
       try {
         const parts = await Promise.all(
           keys.map(async (key) => {
-            const ticket = (tickets.get(key) ?? 0) + 1;
-            tickets.set(key, ticket);
-            const value = await SOURCES[key][1]();
-            // A slower, older answer must not replace a newer one
-            return tickets.get(key) === ticket ? { [key]: value } : {};
+            const ticket = (asked.get(key) ?? 0) + 1;
+            asked.set(key, ticket);
+            return { key, ticket, value: await SOURCES[key][1]() };
           }),
         );
-        setData((old) => Object.assign({}, old, ...parts));
+        // An older answer must not replace a newer one. This is only certain now, because
+        // a newer one can arrive while the slowest list of this round is still loading.
+        const fresh = parts.filter((p) => p.ticket > (shown.get(p.key) ?? 0));
+        fresh.forEach((p) => shown.set(p.key, p.ticket));
+        setData((old) => ({
+          ...old,
+          ...Object.fromEntries(fresh.map((p) => [p.key, p.value])),
+        }));
         if (keys === KEYS) setError("");
       } catch (e) {
         setError(messageOf(e));
       }
     },
-    [tickets],
+    [asked, shown],
   );
 
   useEffect(() => {
