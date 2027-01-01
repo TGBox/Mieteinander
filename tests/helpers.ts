@@ -38,7 +38,9 @@ export async function scriptErrors(admin: PocketBase, level: number) {
   });
   return logs.items
     .map((l) => `${l.message} ${JSON.stringify(l.data)}`)
-    .filter((l) => /TypeError|ReferenceError|GoError|cron|\w failed \{/.test(l));
+    .filter((l) =>
+      /TypeError|ReferenceError|GoError|cron|\w failed \{/.test(l),
+    );
 }
 
 /** Starts a real PocketBase with an empty database. POCKETBASE_BIN points to the binary from server/. */
@@ -56,6 +58,8 @@ export async function startServer(
     `--dir=${data}`,
     `--hooksDir=${dir}/pb_hooks`,
     `--migrationsDir=${dir}/pb_migrations`,
+    // The built web app, only needed by ui.test.ts
+    `--publicDir=${join(import.meta.dirname, "../dist")}`,
   ];
   const options = {
     env: {
@@ -103,7 +107,8 @@ export async function startServer(
       (r) => r.ok,
       () => false,
     );
-    if (ready) return { client, moveIn, admin, stop, output: () => output };
+    if (ready)
+      return { url, client, moveIn, admin, stop, output: () => output };
     await new Promise((r) => setTimeout(r, 100));
   }
   await stop();

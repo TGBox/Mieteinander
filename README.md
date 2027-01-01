@@ -176,7 +176,7 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 - Waschmaschine und Bad kann immer nur eine Person zur selben Zeit reservieren. Nach dem Waschen erinnert die App ans Abhängen, bis zu viermal im Abstand von einem Tag.
 - Ab dem zweiten Zählerstand zeigt die App den Verbrauch. Ist ein Stand niedriger als der vorige, gilt der Zähler als getauscht.
 - Unter „Verträge“ steht, wer welchen Vertrag abgeschlossen hat. An die Kündigungsfrist erinnert die App nur diese Personen, oder alle, wenn niemand eingetragen ist.
-- Dokumente öffnen nur angemeldete Personen. Auf dem Server liegen sie unverschlüsselt.
+- Dokumente und Fotos öffnen nur angemeldete Personen, Profilbilder ausgenommen. Auf dem Server liegen sie unverschlüsselt.
 
 ## Daten von außen
 
@@ -203,7 +203,7 @@ npm run format
 npm run build
 ```
 
-Die Servertests starten ein echtes PocketBase mit leerer Datenbank. Mit installiertem Go (unter Windows heißt das Programm `pocketbase.exe`):
+Die Servertests starten ein echtes PocketBase mit leerer Datenbank. `tests/ui.test.ts` bedient die App mit zwei Testkonten in einem echten Browser und braucht dafür Google Chrome oder mit `BROWSER_CHANNEL=msedge` Microsoft Edge. Mit installiertem Go (unter Windows heißt das Programm `pocketbase.exe`):
 
 ```
 cd server && go build -o pocketbase . && cd ..
