@@ -8,6 +8,7 @@ import { Auth } from "./Auth";
 import { Bookings } from "./Booking";
 import { Board } from "./Board";
 import { Bus } from "./Bus";
+import { Candidates } from "./Candidates";
 import { Calendar } from "./Calendar";
 import { applyTheme } from "./Colors";
 import { Contracts } from "./Contracts";
@@ -17,6 +18,7 @@ import { Flat } from "./Flat";
 import { Gatherings } from "./Gatherings";
 import { Guest } from "./Guest";
 import { Infos } from "./Infos";
+import { Keys } from "./Keys";
 import { Loans } from "./Loans";
 import { Mail } from "./Mail";
 import { Meals } from "./Meals";
@@ -192,6 +194,10 @@ function Home({ userId }: { userId: string }) {
         {wg && tab === "dokumente" && <Documents wg={wg} run={run} />}
         {wg && tab === "vertraege" && <Contracts wg={wg} run={run} />}
         {wg && tab === "verleih" && <Loans wg={wg} run={run} />}
+        {wg && tab === "schluessel" && <Keys wg={wg} run={run} />}
+        {wg && me && tab === "mitbewohnersuche" && (
+          <Candidates wg={wg} me={me} run={run} />
+        )}
         {wg && me && tab === "pinnwand" && <Board wg={wg} me={me} run={run} />}
         {wg && me && tab === "post" && <Mail wg={wg} me={me} run={run} />}
         {wg && me && tab === "treffen" && (

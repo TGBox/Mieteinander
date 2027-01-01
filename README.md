@@ -80,6 +80,7 @@ docker compose up -d
 - Jede Person bekommt den Raum, den sie am längsten nicht hatte. Sind mehr Leute da als Räume, hat reihum jemand frei. Sind es weniger, übernimmt jemand zwei.
 - Reist jemand mitten in der Woche ab, werden nur die Dienste dieser Person neu verteilt. Wer dazukommt, ist ab der nächsten Woche dabei.
 - Erledigtes und Getauschtes bleibt bei jeder Neuplanung stehen.
+- Den eigenen Putzdienst gibt man unter „Aufgaben“ ab, indem man jemanden fragt, auf Wunsch im Tausch gegen einen Dienst dieser Person. Er wechselt erst, wenn sie zusagt. Einen fremden Dienst kann man ohne Rückfrage selbst übernehmen, die andere Person bekommt dann eine Mitteilung.
 
 - Zu jedem Raum lassen sich unter „Aufgaben“ Unteraufgaben festlegen. Sie sind jede Woche neu offen und werden einzeln abgehakt. Erst wenn alle erledigt sind, gilt der Raum als geputzt.
 
@@ -99,7 +100,7 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 - Wer auf der Einkaufsliste Dinge abhakt und den Betrag einträgt, legt damit einen Kauf an. Vorräte bleiben danach stehen und lassen sich wieder als leer markieren.
 - Vorräte und Posten auf der Einkaufsliste sind für die ganze WG oder nur für eine Person. Im Vorrat sehen alle, wem etwas gehört, ändern kann es nur diese Person. Persönliches auf der Einkaufsliste sieht nur sie selbst in der App.
 - Einen Kassenzettel kann man Posten für Posten eintragen und jeden der WG oder sich selbst zuordnen. Nur der WG-Teil zählt in Kasse und Statistik. Persönliche Posten mit Preis zeigt der Server nur der Person, die sie eingetragen hat.
-- Ein Einkaufsvorschlag ist angenommen, sobald mehr als die Hälfte der Anwesenden dafür ist.
+- Ein Einkaufsvorschlag ist angenommen, sobald mehr als die Hälfte der Anwesenden dafür ist. Wer die App verwaltet, kann das auf zwei Drittel oder alle umstellen.
 
 - Regelmäßige Ausgaben trägt die App am fälligen Tag selbst als Kauf ein. War der Server aus, holt sie es nach. Tage vor dem Anlegen bleiben leer.
 
@@ -131,6 +132,13 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 - Unter „Geld“, „Konto & Miete“ stehen die Posten der Miete, zu gleichen Teilen oder mit eigenem Betrag je Person. Daraus ergeben sich Gesamtmiete und Anteile.
 - Sobald die Fälligkeit festgelegt ist, hakt jede Person ihren Anteil jeden Monat ab. Wer das WG-Konto verwaltet, kann das für alle tun. Die App erinnert jede Person an ihren Betrag.
 - Ein Häkchen merkt sich den damaligen Betrag, auch wenn sich die Miete später ändert.
+
+## Verwaltung in der App, Schlüssel, Mitbewohnersuche
+
+- Unter „Unsere WG“, „Verwaltung“ steht, wer die App verwaltet und wann ein Vorschlag angenommen ist. Ändern können das nur diese Personen. Solange niemand festgelegt ist, ist es das älteste Konto.
+- Die Regel gilt für Einkaufsvorschläge und die Mitbewohnersuche. Umfragen zählen nur Stimmen und haben kein festes Ergebnis.
+- Unter „Schlüssel“ steht, wer welchen Schlüssel hat und wo Ersatz liegt. Gäste sehen das nicht.
+- Die Mitbewohnersuche sammelt Interessenten, Besichtigungen und Stimmen. Anders als bei Einkäufen lässt sich die eigene Stimme auch nach dem Ergebnis noch ändern. Die Angaben fremder Personen löscht ihr am besten, sobald ihr euch entschieden habt.
 
 ## Rezepte
 

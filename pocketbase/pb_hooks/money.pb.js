@@ -120,6 +120,7 @@ onRecordUpdateRequest((e) => {
     throw new ForbiddenError(
       `Das Konto kann nur ${wg.nameOf(e.app, before)} weitergeben.`,
     );
+  const settings = require(`${__hooks}/lib/voting.js`).checkSettings(e);
   // The parts are what people enter, the whole address is what everything else shows
   const shared = require(`${__hooks}/lib/shared.js`);
   const parts = {};
@@ -137,7 +138,9 @@ onRecordUpdateRequest((e) => {
         ? `${wg.nameOf(e.app, after)} verwaltet jetzt das WG-Konto.`
         : "Niemand verwaltet mehr das WG-Konto.",
     );
-  else wg.log(e, "Die Angaben zur Wohnung sind geändert.");
+  for (const line of settings) wg.log(e, line);
+  if (before === after && settings.length === 0)
+    wg.log(e, "Die Angaben zur Wohnung sind geändert.");
 }, "household");
 
 onRecordCreateRequest((e) => {

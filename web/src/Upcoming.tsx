@@ -26,6 +26,14 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
           : `${wg.users.find((u) => u.id === r.user)?.name ?? "Jemand"} hat das Passwort vergessen`,
       info: r.user === me.id ? "Warst du das?" : "braucht einen Code von dir",
     });
+  for (const s of wg.swaps)
+    if (s.to === me.id)
+      items.push({
+        key: s.id,
+        tab: "aufgaben",
+        title: `${wg.users.find((u) => u.id === s.from)?.name ?? "Jemand"} möchte einen Putzdienst abgeben`,
+        info: "Deine Antwort fehlt noch",
+      });
   for (const w of wg.waste)
     if (w.date <= addDays(today, 2))
       items.push({
@@ -148,6 +156,27 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
         tab: "kasse",
         title: p.title,
         info: "Deine Stimme fehlt noch",
+      });
+  for (const c of wg.candidates)
+    if (c.day === today || c.day === tomorrow)
+      items.push({
+        key: c.id,
+        tab: "mitbewohnersuche",
+        title: `Besichtigung mit ${c.name}`,
+        info: [c.day === today ? "heute" : "morgen", sayTime(c.time)]
+          .filter(Boolean)
+          .join(" "),
+      });
+    else if (
+      c.status === "open" &&
+      c.day < today &&
+      !wg.candidateVotes.some((v) => v.candidate === c.id && v.user === me.id)
+    )
+      items.push({
+        key: c.id,
+        tab: "mitbewohnersuche",
+        title: c.name,
+        info: "Zimmer frei, deine Stimme fehlt noch",
       });
   if (wg.household[0]?.bank_manager === me.id)
     for (const p of wg.purchases)

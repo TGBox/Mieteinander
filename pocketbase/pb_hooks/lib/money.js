@@ -1,5 +1,6 @@
 const shared = require(`${__hooks}/lib/shared.js`);
 const notices = require(`${__hooks}/lib/notices.js`);
+const voting = require(`${__hooks}/lib/voting.js`);
 
 function managerOf(app) {
   return app.findRecordById("household", notices.HOUSEHOLD).get("bank_manager");
@@ -26,10 +27,10 @@ function announceRequest(app, purchase, buyerName) {
 /** Closes a proposal as soon as its result is certain. */
 function decide(app, proposal) {
   if (proposal.get("status") !== "open") return;
-  const votes = notices
-    .all(app, "votes", "proposal = {:id}", "", { id: proposal.id })
-    .map((v) => ({ user: v.get("user"), yes: v.getBool("yes") }));
-  const result = shared.outcome(notices.present(app), votes);
+  const votes = notices.all(app, "votes", "proposal = {:id}", "", {
+    id: proposal.id,
+  });
+  const result = voting.result(app, votes);
   if (result === "open") return;
   proposal.set("status", result);
   proposal.set("decided_at", new DateTime());
@@ -44,7 +45,7 @@ function decide(app, proposal) {
       kind: "proposal_result",
       key: `result:${proposal.id}`,
       title: text,
-      body: `${votes.filter((v) => v.yes).length} dafür, ${votes.filter((v) => !v.yes).length} dagegen`,
+      body: voting.count(votes),
       link: "kasse",
     });
 }
