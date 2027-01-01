@@ -93,7 +93,14 @@ function update(e) {
   };
   keep(["user", "kind", "created_by", "arrived_by", "arrived_on"]);
   const mine = [before.get("user"), before.get("created_by")].includes(me);
-  if (!mine) keep(["title", "day", "time_from", "time_until"]);
+  if (!mine) {
+    keep(["title", "day", "time_from", "time_until"]);
+    const photos = item.getStringSlice("photos");
+    if (before.getStringSlice("photos").some((p) => !photos.includes(p)))
+      throw new ForbiddenError(
+        "Fotos löschen kann nur, für wen die Post ist oder wer sie eingetragen hat.",
+      );
+  }
 
   const from = before.get("state");
   const to = item.get("state");

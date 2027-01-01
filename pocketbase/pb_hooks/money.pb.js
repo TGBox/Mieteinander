@@ -34,6 +34,8 @@ onRecordUpdateRequest((e) => {
   const decides = to !== from && (to === "paid" || to === "declined");
   const reopens = from === "paid" && to !== from;
 
+  if (to === "auto" && from !== "auto")
+    throw new BadRequestError("Das trägt nur die App selbst ein.");
   if (!isBuyer && !isManager)
     throw new ForbiddenError("Das kann nur, wer den Kauf eingetragen hat.");
   if ((decides || reopens) && !isManager)
@@ -48,7 +50,14 @@ onRecordUpdateRequest((e) => {
   e.record.set("buyer", before.get("buyer"));
   // What was requested is what gets paid
   if (!isBuyer || from === "paid" || decides)
-    for (const field of ["title", "amount", "bought_on", "note", "category"])
+    for (const field of [
+      "title",
+      "amount",
+      "bought_on",
+      "note",
+      "category",
+      "photos",
+    ])
       e.record.set(field, before.get(field));
   if (decides) {
     e.record.set("decided_by", me);

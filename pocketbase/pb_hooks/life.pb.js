@@ -29,8 +29,24 @@ onRecordUpdateRequest((e) => {
   e.next();
 }, "bookings");
 
+// Everyone only says for themselves whether they eat with the others
+onRecordUpdateRequest((e) => {
+  const me = e.auth ? e.auth.id : "";
+  const others = e.record
+    .original()
+    .getStringSlice("eaters")
+    .filter((id) => id !== me);
+  const joins = e.record.getStringSlice("eaters").includes(me);
+  e.record.set("eaters", joins ? [...others, me] : others);
+  e.next();
+}, "meals");
 onRecordCreateRequest((e) => {
   const wg = require(`${__hooks}/lib/wg.js`);
+  const me = e.auth ? e.auth.id : "";
+  e.record.set(
+    "eaters",
+    e.record.getStringSlice("eaters").includes(me) ? [me] : [],
+  );
   e.next();
   const title = e.record.get("title");
   const day = wg.german(e.record.get("day"));
