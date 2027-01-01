@@ -107,6 +107,7 @@ export function SendHint({ wg, me }: { wg: Wg; me: User }) {
                 ]}
                 users={others}
                 submit="Hinweis senden"
+                message="Hinweis verschickt"
                 onSave={send}
                 onCancel={() => {
                   setError("");

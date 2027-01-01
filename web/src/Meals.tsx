@@ -87,7 +87,9 @@ function Ingredients({
                   });
               }
               await batch.send();
-            }).then((saved) => saved && setOpen(false));
+            }, "Steht auf der Einkaufsliste").then(
+              (saved) => saved && setOpen(false),
+            );
           }}
         >
           <fieldset className="ticks">

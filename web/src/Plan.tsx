@@ -11,6 +11,7 @@ import {
   stepsOf,
 } from "./Steps";
 import { TaskRow } from "./TaskRow";
+import { SAVED } from "./Toast";
 import { Card, Check, fullDay, shortDay, weekRange } from "./ui";
 import type { Run, Wg } from "./useWg";
 import { Wheel } from "./Wheel";
@@ -144,7 +145,10 @@ export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
       assignee: String(values.get("assignee")),
       due_on: String(values.get("due_on")),
     };
-    if (task.title && (await run(() => pb.collection("tasks").create(task))))
+    if (
+      task.title &&
+      (await run(() => pb.collection("tasks").create(task), SAVED))
+    )
       form.reset();
   }
 

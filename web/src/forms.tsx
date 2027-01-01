@@ -4,6 +4,7 @@ import { parseReading } from "../../shared/meters";
 import { formatEuro, hasShares, parseEuro } from "../../shared/money";
 import { messageOf, pb, type User } from "./api";
 import { shrink } from "./Photos";
+import { announce, SAVED } from "./Toast";
 import { Card, DeleteButton } from "./ui";
 import type { Run } from "./useWg";
 
@@ -261,6 +262,8 @@ export function RecordForm({
   users = [],
   submit = "Speichern",
   className = "inset",
+  keep = false,
+  message = SAVED,
   onSave,
   onCancel,
 }: {
@@ -269,6 +272,10 @@ export function RecordForm({
   users?: User[];
   submit?: string;
   className?: string;
+  /** Leaves what was typed in place, for settings that stay on the page */
+  keep?: boolean;
+  /** Confirms that it worked */
+  message?: string;
   onSave: (values: Values) => Promise<boolean>;
   onCancel?: () => void;
 }) {
@@ -291,7 +298,9 @@ export function RecordForm({
     }
     const saved = await onSave(values);
     setBusy(false);
-    if (saved) form.reset();
+    if (!saved) return;
+    announce(message);
+    if (!keep) form.reset();
   }
   return (
     <form className={className} onSubmit={save}>

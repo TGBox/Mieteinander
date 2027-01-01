@@ -3,6 +3,7 @@ import { renderSVG } from "uqr";
 import { ADDRESS_FIELDS, splitAddress } from "../../shared/address";
 import { type Security, wifiText } from "../../shared/wifi";
 import { type Household as Home, HOUSEHOLD, pb } from "./api";
+import { SAVED } from "./Toast";
 import { Card, DeleteButton } from "./ui";
 import type { Run } from "./useWg";
 
@@ -41,7 +42,9 @@ function AddressForm({
         const values = Object.fromEntries(
           ADDRESS_FIELDS.map((f) => [f, String(form.get(f)).trim()]),
         );
-        void run(() => updateHome(values)).then((saved) => saved && onDone());
+        void run(() => updateHome(values), SAVED).then(
+          (saved) => saved && onDone(),
+        );
       }}
     >
       <div className="address-line">
@@ -145,12 +148,14 @@ export function Wifi({ home, run }: { home: Home; run: Run }) {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const saved = await run(() =>
-      updateHome({
-        wifi_name: String(form.get("name")),
-        wifi_password: String(form.get("password")),
-        wifi_security: form.get("security") as Security,
-      }),
+    const saved = await run(
+      () =>
+        updateHome({
+          wifi_name: String(form.get("name")),
+          wifi_password: String(form.get("password")),
+          wifi_security: form.get("security") as Security,
+        }),
+      SAVED,
     );
     if (saved) setEditing(false);
   }

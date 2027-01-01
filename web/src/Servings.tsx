@@ -120,6 +120,7 @@ function NewServing({
         fields={[...FIELDS, PHOTOS]}
         initial={dish && { title: dish.title, ingredients: dish.ingredients }}
         submit="Den anderen sagen"
+        message="Die anderen wissen Bescheid"
         onCancel={onDone}
         onSave={async (values) => {
           const saved = await run(() =>

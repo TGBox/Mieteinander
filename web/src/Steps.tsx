@@ -1,6 +1,7 @@
 import { type FormEvent } from "react";
 import { localToday } from "../../shared/dates";
 import { type ChoreRun, pb } from "./api";
+import { SAVED } from "./Toast";
 import { Card, Check, DeleteButton } from "./ui";
 import type { Run, Wg } from "./useWg";
 
@@ -79,7 +80,7 @@ export function StepSettings({ wg, run }: { wg: Wg; run: Run }) {
     if (!step.title) return;
     const input = form.elements.namedItem("title") as HTMLInputElement;
     // The room stays selected, because usually several steps are added in a row
-    if (await run(() => pb.collection("chore_steps").create(step)))
+    if (await run(() => pb.collection("chore_steps").create(step), SAVED))
       input.value = "";
   }
   const rooms = wg.chores.filter((c) => c.active);

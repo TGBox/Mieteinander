@@ -61,6 +61,7 @@ import {
   type Vote,
   type WasteDate,
 } from "./api";
+import { announce } from "./Toast";
 
 export type Wg = {
   users: User[];
@@ -314,12 +315,16 @@ export function useWg() {
     };
   }, [reload]);
 
-  /** Runs a change and shows an error if it fails. */
+  /** Runs a change and shows an error if it fails. "message" confirms that it worked. */
   const run = useCallback(
-    async (change: () => Promise<unknown>): Promise<boolean> => {
+    async (
+      change: () => Promise<unknown>,
+      message?: string,
+    ): Promise<boolean> => {
       try {
         await change();
         await reload();
+        if (message) announce(message);
         return true;
       } catch (e) {
         setError(messageOf(e));

@@ -9,6 +9,7 @@ import {
 } from "../../shared/colors";
 import { APPEARANCES, readAppearance, saveAppearance } from "./appearance";
 import { type Color, COLORS, pb, type User } from "./api";
+import { SAVED } from "./Toast";
 import { Card } from "./ui";
 import type { Run } from "./useWg";
 
@@ -141,7 +142,10 @@ function AppearanceChoice() {
 
 export function ThemeOptions({ me, run }: { me: User; run: Run }) {
   const save = (accent: Hex, highlight: Hex) =>
-    run(() => pb.collection("users").update(me.id, { accent, highlight }));
+    run(
+      () => pb.collection("users").update(me.id, { accent, highlight }),
+      SAVED,
+    );
   const { accent, highlight } = me;
   return (
     <Card title="Farben der App">
