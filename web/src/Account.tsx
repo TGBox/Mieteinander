@@ -1,4 +1,5 @@
 import { type ChangeEvent, useEffect, useState } from "react";
+import { DIETS, HABITS } from "../../shared/food";
 import { type Kind, KINDS } from "../../shared/notices";
 import { messageOf, pb, type User } from "./api";
 import { ColorPicker, readColor, ThemeOptions } from "./Colors";
@@ -30,7 +31,33 @@ const PERSONAL: Field[] = [
     label: "Was die anderen wissen sollten",
     type: "area",
     max: 500,
-    placeholder: "z. B. Allergien, Arbeitszeiten, Autokennzeichen",
+    placeholder: "z. B. Arbeitszeiten, Autokennzeichen",
+  },
+];
+const HABIT_FIELDS: Field[] = [
+  {
+    name: "diets",
+    label: "So esse ich, oder das vertrage ich nicht",
+    type: "many",
+    options: DIETS,
+  },
+  {
+    name: "diet_note",
+    label: "Weitere Allergien oder Einschränkungen",
+    max: 200,
+    placeholder: "z. B. keine Pilze, Allergie gegen Erdbeeren",
+  },
+  {
+    name: "smokes",
+    label: "Rauchst du?",
+    type: "choice",
+    options: HABITS,
+  },
+  {
+    name: "drinks",
+    label: "Trinkst du Alkohol?",
+    type: "choice",
+    options: HABITS,
   },
 ];
 
@@ -293,6 +320,10 @@ function NoticeOptions({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   );
 }
 
+/** Saving one form must not reset what was typed into another one */
+const keyOf = (fields: Field[], me: User) =>
+  JSON.stringify(fields.map((f) => me[f.name]));
+
 export function Account({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   return (
     <div className="cards">
@@ -304,9 +335,25 @@ export function Account({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           Alles hier ist freiwillig. Deine Mitbewohner sehen es unter „Infos“.
         </p>
         <RecordForm
-          key={me.updated}
+          key={keyOf(PERSONAL, me)}
           className=""
           fields={PERSONAL}
+          initial={me}
+          onSave={async (values) => {
+            await run(() => pb.collection("users").update(me.id, values));
+            return false; // keep what was typed
+          }}
+        />
+      </Card>
+      <Card title="Essen und Gewohnheiten">
+        <p className="muted">
+          Alles hier ist freiwillig. Deine Mitbewohner sehen es unter „Infos“,
+          beim „Mitessen“ sehen sie, was du isst.
+        </p>
+        <RecordForm
+          key={keyOf(HABIT_FIELDS, me)}
+          className=""
+          fields={HABIT_FIELDS}
           initial={me}
           onSave={async (values) => {
             await run(() => pb.collection("users").update(me.id, values));

@@ -23,6 +23,7 @@ export type Field = {
     | "number"
     | "check"
     | "people"
+    | "many"
     | "user"
     | "pick"
     | "choice"
@@ -32,8 +33,8 @@ export type Field = {
   /** Characters, or the number of pictures */
   max?: number;
   placeholder?: string;
-  /** Value and label. "pick" saves numbers, "choice" saves text. */
-  options?: [number | string, string][];
+  /** Value and label. "pick" saves numbers, "choice" and "many" save text. */
+  options?: readonly (readonly [number | string, string])[];
   /** "people": nobody ticked means nobody. Otherwise it means everyone. */
   exact?: boolean;
   /** What "user" shows if nobody is chosen */
@@ -140,6 +141,23 @@ function Input({
       </fieldset>
     );
   }
+  if (type === "many")
+    return (
+      <fieldset className="ticks">
+        <legend>{label}</legend>
+        {field.options!.map(([v, text]) => (
+          <label className="tick" key={v}>
+            <input
+              type="checkbox"
+              name={name}
+              value={v}
+              defaultChecked={Array.isArray(value) && value.includes(v)}
+            />
+            {text}
+          </label>
+        ))}
+      </fieldset>
+    );
   if (type === "photos")
     return (
       <label>
@@ -207,6 +225,7 @@ function read(form: FormData, fields: Field[], users: User[]): Values | string {
         .getAll(name)
         .filter((file) => file instanceof File && file.size > 0);
     else if (type === "check") values[name] = form.has(name);
+    else if (type === "many") values[name] = form.getAll(name);
     else if (type === "shares") {
       const own = form.get(name) === OWN;
       const shares = own

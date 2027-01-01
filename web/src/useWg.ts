@@ -53,6 +53,7 @@ import {
   type Rent,
   type Routine,
   type RuleHint,
+  type Serving,
   type Stash,
   type Supply,
   type Task,
@@ -118,6 +119,7 @@ export type Wg = {
   stashes: Stash[];
   passwordResets: PasswordReset[];
   purchaseItems: PurchaseItem[];
+  servings: Serving[];
 };
 
 const since = () => addDays(mondayOf(localToday()), -28);
@@ -238,6 +240,7 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   landlords: ["landlords", all("landlords")],
   stashes: ["stashes", all("stashes", "title")],
   passwordResets: ["password_resets", all("password_resets")],
+  servings: ["servings", latest("servings", 20)],
   purchaseItems: [
     "purchase_items",
     all("purchase_items", "-bought_on,-created", () =>

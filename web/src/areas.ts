@@ -27,6 +27,7 @@ export const AREAS = [
     pages: [
       { id: "einkauf", label: "Einkaufsliste" },
       { id: "kochen", label: "Kochplan" },
+      { id: "mitessen", label: "Mitessen" },
       { id: "rezepte", label: "Rezepte" },
     ],
   },

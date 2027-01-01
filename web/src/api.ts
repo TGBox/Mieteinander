@@ -2,6 +2,7 @@ import PocketBase, { ClientResponseError, type RecordModel } from "pocketbase";
 import type { Address } from "../../shared/address";
 import type { WasteState } from "../../shared/collection";
 import type { CityEvent } from "../../shared/events";
+import type { Diet, FoodLabel, Habit } from "../../shared/food";
 import type { Nearby, PlaceKind } from "../../shared/places";
 import type { GatheringKind } from "../../shared/gatherings";
 import type { Reading } from "../../shared/meters";
@@ -36,6 +37,11 @@ export type User = RecordModel & {
   emergency_name: string;
   emergency_phone: string;
   about: string;
+  smokes: Habit;
+  drinks: Habit;
+  diets: Diet[];
+  /** What does not fit into "diets" */
+  diet_note: string;
   /** Blocks of the start page, separated by commas */
   start: string;
 };
@@ -300,6 +306,23 @@ export type Dish = RecordModel & {
   created_by: string;
   /** Whose favorite it is */
   fans: string[];
+};
+/** Food that is ready and can be shared */
+export type Serving = RecordModel & {
+  title: string;
+  cook: string;
+  /** The recipe, which can be private to the cook */
+  dish: string;
+  /** One per line */
+  ingredients: string;
+  labels: FoodLabel[];
+  note: string;
+  /** How many others can eat, 0 if nobody counted */
+  portions: number;
+  eaters: string[];
+  done: boolean;
+  photos: string[];
+  created: string;
 };
 export type Routine = RecordModel & {
   title: string;

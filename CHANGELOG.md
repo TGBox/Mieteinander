@@ -1,8 +1,13 @@
 # Changelog
 
+## SemVer v0.21.0
+
+- 2027-01-01 (c0c6287): feat: share cooked food and say what everyone eats
+
 ## SemVer v0.20.0
 
-- 2026-12-31 (e1078db): feat: add a dark appearance
+- 2026-12-31 (cf3fa77): Merge pull request #14 from TGBox/claude/project-thread-o9yel3
+- 2026-12-31 (869c45a): feat: add a dark appearance
 
 ## SemVer v0.19.0
 

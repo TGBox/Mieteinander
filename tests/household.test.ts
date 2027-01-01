@@ -123,6 +123,7 @@ describe("rights", () => {
       "stashes",
       "password_resets",
       "purchase_items",
+      "servings",
     ])
       expect((await stranger.collection(name).getList()).totalItems, name).toBe(
         0,
@@ -525,6 +526,65 @@ describe("living together", () => {
       .collection("meals")
       .update(meal.id, { "eaters+": id(robin) });
     expect(now.eaters).toEqual([id(kim), id(robin)]);
+  });
+
+  it("shares cooked food and respects what everyone eats", async () => {
+    const servings = (pb: PocketBase) => pb.collection("servings");
+    const join = (pb: PocketBase, serving: string) =>
+      servings(pb).update(serving, { "eaters+": id(pb) });
+    const users = kim.collection("users");
+    expect(await status(users.update(id(kim), { diets: ["stones"] }))).toBe(
+      400,
+    );
+    await users.update(id(kim), { diets: ["vegan"], smokes: "no" });
+    expect(
+      await status(
+        servings(alex).create({ title: "X", labels: ["meat", "vegan"] }),
+      ),
+    ).toBe(400);
+
+    const food = await servings(alex).create({
+      title: "Gulasch",
+      labels: ["meat"],
+      ingredients: "Rind\nZwiebeln",
+      portions: 1,
+      cook: id(kim),
+      eaters: [id(kim)],
+      photos: [new File([new Uint8Array(png)], "essen.png")],
+    });
+    expect(food).toMatchObject({ cook: id(alex), eaters: [], done: false });
+    expect((await notices(kim, "food_ready"))[0]!["body"]).toContain(
+      "Passt nicht zu deinen Angaben: Vegan",
+    );
+    expect((await notices(robin, "food_ready"))[0]!["body"]).toContain(
+      "Isst du mit?",
+    );
+    expect(await notices(alex, "food_ready")).toEqual([]);
+
+    // The others only add and remove themselves
+    const changed = await servings(robin).update(food.id, {
+      title: "Meins",
+      portions: 5,
+      done: true,
+      "photos-": food["photos"][0],
+      eaters: [id(robin), id(kim)],
+    });
+    expect(changed).toMatchObject({
+      title: "Gulasch",
+      portions: 1,
+      done: false,
+      photos: food["photos"],
+      eaters: [id(robin)],
+    });
+    expect((await fetch(alex.files.getURL(food, food["photos"][0]))).ok).toBe(
+      true,
+    );
+    expect(await status(servings(robin).delete(food.id))).toBe(404);
+    expect(await status(join(kim, food.id))).toBe(400);
+    await servings(robin).update(food.id, { "eaters-": id(robin) });
+    expect((await join(kim, food.id))["eaters"]).toEqual([id(kim)]);
+    await servings(alex).update(food.id, { portions: 0, done: true });
+    expect(await status(join(robin, food.id))).toBe(400);
   });
 
   it("starts a move with a checklist and notes who ticked it", async () => {

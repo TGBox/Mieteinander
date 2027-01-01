@@ -153,6 +153,10 @@ function entriesOf(wg: Wg): Entry[] {
       title: m.title,
       text: join(shortDay(m.day), m.note, m.ingredients),
     })),
+    ...list("mitessen", wg.servings, (s) => ({
+      title: s.title,
+      text: join(`Gekocht von ${name(s.cook)}`, s.note, s.ingredients),
+    })),
     ...list("rezepte", wg.dishes, (d) => ({
       title: d.title,
       text: join("Rezept", d.ingredients, d.note),

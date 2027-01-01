@@ -5,6 +5,7 @@ export { ADDRESS_FIELDS, formatAddress, splitAddress } from "./address";
 export { isUlm, partOfStreet, streetKey, toWasteDates } from "./collection";
 export { toEvents } from "./events";
 export { toCalendar } from "./feed";
+export { contradicts, foodLabel, foodWarning, shownLabels } from "./food";
 export {
   ANNOUNCE_DAYS,
   GATHERINGS,
