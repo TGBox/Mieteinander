@@ -4,6 +4,7 @@ import { type Day, localToday } from "../../shared/dates";
 import { GATHERINGS, sayTime } from "../../shared/gatherings";
 import { wasteLabel } from "../../shared/notices";
 import { addMonths } from "../../shared/payments";
+import { Cards } from "./Cards";
 import { pb, type User } from "./api";
 import { deliveryTime } from "./Mail";
 import { SAVED } from "./Toast";
@@ -293,7 +294,7 @@ export function Calendar({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   );
 
   return (
-    <div className="cards">
+    <Cards>
       <Card title={monthName(month)}>
         <div className="week">
           <button className="secondary" onClick={() => turn(-1)}>
@@ -371,7 +372,7 @@ export function Calendar({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
         )}
       </Card>
       <Subscription wg={wg} me={me} run={run} />
-    </div>
+    </Cards>
   );
 }
 

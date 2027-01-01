@@ -1,5 +1,6 @@
 import { addDays, localToday } from "../../shared/dates";
 import { linesOf } from "../../shared/lists";
+import { Cards } from "./Cards";
 import { type Meal, pb, type User } from "./api";
 import { useState } from "react";
 import { type Field, RecordCard } from "./forms";
@@ -133,7 +134,7 @@ export function Meals({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   const name = (id: string) => wg.users.find((u) => u.id === id)?.name;
   const defaults = { day: addDays(today, 1), cook: me.id, eaters: [] };
   return (
-    <div className="cards">
+    <Cards>
       <RecordCard
         title="Wer kocht wann?"
         collection="meals"
@@ -194,6 +195,6 @@ export function Meals({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           );
         }}
       />
-    </div>
+    </Cards>
   );
 }

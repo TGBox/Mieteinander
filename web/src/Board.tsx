@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { localToday } from "../../shared/dates";
 import { choicesOf, linesOf } from "../../shared/lists";
+import { Cards } from "./Cards";
 import { pb, type Poll, type User } from "./api";
 import { type Field, RecordForm } from "./forms";
 import { Avatar, Card, DeleteButton, shortDay, when } from "./ui";
@@ -196,7 +197,7 @@ export function Board({ wg, me, run }: Props) {
     ...wg.polls.filter((p) => p.closed),
   ];
   return (
-    <div className="cards">
+    <Cards>
       <Pins wg={wg} me={me} run={run} />
       <Card title="Neue Umfrage">
         <RecordForm
@@ -209,6 +210,6 @@ export function Board({ wg, me, run }: Props) {
       {polls.map((p) => (
         <PollCard key={p.id} poll={p} wg={wg} me={me} run={run} />
       ))}
-    </div>
+    </Cards>
   );
 }

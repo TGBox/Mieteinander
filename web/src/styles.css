@@ -196,7 +196,6 @@ main {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 1240px;
 }
 header {
   display: flex;
@@ -1299,7 +1298,65 @@ input.upload {
     background: #fff;
   }
 }
-@media (min-width: 860px) {
+/* --- Using the width ---------------------------------------------------------- */
+/* Entries of a card, next to each other where there is room */
+.entries,
+.notice-groups,
+.ticks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px 40px;
+  align-items: start;
+}
+.ticks {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 0 16px;
+  align-items: center;
+}
+.ticks legend {
+  grid-column: 1 / -1;
+}
+.notice-groups {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 0 32px;
+}
+.notice-group .row {
+  min-height: 40px;
+  border-bottom: 1px solid var(--line);
+}
+.notice-group .ticks {
+  padding: 4px 0 8px 32px;
+}
+.notice-group.open {
+  grid-column: 1 / -1;
+}
+.entries:empty {
+  display: none;
+}
+/* Short inputs share a line in wide forms */
+form.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  align-items: end;
+}
+.fields > :is(fieldset, .error, .buttons, .tick, label:has(textarea)) {
+  grid-column: 1 / -1;
+}
+@media print {
+  .cards {
+    display: block !important;
+  }
+}
+/* The bar at the bottom stays within reach on tablets */
+@media (min-width: 640px) and (max-width: 999px) {
+  .areas {
+    justify-content: center;
+  }
+  .areas a {
+    max-width: 130px;
+  }
+}
+@media (min-width: 1000px) {
   .app {
     display: grid;
     grid-template-columns: 236px minmax(0, 1fr);
@@ -1343,13 +1400,7 @@ input.upload {
     left: 252px;
     bottom: 24px;
   }
-  .wide {
-    grid-column: 1 / -1;
-  }
   main {
     padding: 32px 36px 40px;
-  }
-  .cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -1,6 +1,7 @@
 import type { ChangeEvent } from "react";
 import { localToday } from "../../shared/dates";
 import { usage } from "../../shared/meters";
+import { Cards } from "./Cards";
 import { type HouseDocument, Hint, type Meter, pb } from "./api";
 import { type Field, RecordCard, RecordForm } from "./forms";
 import { toPhoto } from "./image";
@@ -207,7 +208,7 @@ function MeterRow({ meter: m, wg, run }: { meter: Meter; wg: Wg; run: Run }) {
 
 export function Documents({ wg, run }: { wg: Wg; run: Run }) {
   return (
-    <div className="cards">
+    <Cards>
       <RecordCard
         title="Dokumente und Fristen"
         collection="documents"
@@ -236,6 +237,6 @@ export function Documents({ wg, run }: { wg: Wg; run: Run }) {
         empty="Lege eure Zähler mit Nummer an. Ab dem zweiten Stand siehst du den Verbrauch."
         render={(m) => <MeterRow meter={m} wg={wg} run={run} />}
       />
-    </div>
+    </Cards>
   );
 }

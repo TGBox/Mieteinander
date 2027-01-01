@@ -1,8 +1,13 @@
 # Changelog
 
+## SemVer v0.22.0
+
+- 2027-01-01 (0291249): feat: use the whole width on every screen
+
 ## SemVer v0.21.1
 
-- 2027-01-01 (d82c2ea): fix: confirm on screen that something was saved
+- 2027-01-01 (947883a): Merge pull request #16 from TGBox/claude/project-thread-o9yel3
+- 2027-01-01 (dc48688): fix: confirm on screen that something was saved
 
 ## SemVer v0.21.0
 

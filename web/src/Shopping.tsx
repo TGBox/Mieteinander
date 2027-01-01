@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { localToday } from "../../shared/dates";
+import { Cards } from "./Cards";
 import { pb, type Supply, type User } from "./api";
 import { type Field, RecordForm } from "./forms";
 import { CATEGORIES } from "./Money";
@@ -145,48 +146,50 @@ export function Shopping({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   }
 
   return (
-    <div className="cards">
+    <Cards>
       <Card title="Einkaufsliste">
         {missing.length === 0 && (
           <p className="muted">Alles da. Gerade fehlt nichts.</p>
         )}
-        {missing.map((s) => (
-          <div className="row" key={s.id}>
-            <Check
-              done={picked.includes(s.id)}
-              label={`${s.title} ist im Korb`}
-              onChange={async (done) => {
-                setPicked((old) =>
-                  done ? [...old, s.id] : old.filter((id) => id !== s.id),
-                );
-                return true;
-              }}
-            />
-            <div className="grow">
-              <b className={picked.includes(s.id) ? "struck" : ""}>
-                {s.title}
-                {s.owner && <span className="tag">Nur für dich</span>}
-              </b>
-              <small>
-                {[s.note, nameOf(s.marked_by) && `von ${nameOf(s.marked_by)}`]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </small>
-            </div>
-            {s.keep ? (
-              <button className="link" onClick={() => setNeeded(s.id, false)}>
-                Doch noch da
-              </button>
-            ) : (
-              <DeleteButton
-                what={s.title}
-                onDelete={() =>
-                  run(() => pb.collection("supplies").delete(s.id))
-                }
+        <div className="entries">
+          {missing.map((s) => (
+            <div className="row" key={s.id}>
+              <Check
+                done={picked.includes(s.id)}
+                label={`${s.title} ist im Korb`}
+                onChange={async (done) => {
+                  setPicked((old) =>
+                    done ? [...old, s.id] : old.filter((id) => id !== s.id),
+                  );
+                  return true;
+                }}
               />
-            )}
-          </div>
-        ))}
+              <div className="grow">
+                <b className={picked.includes(s.id) ? "struck" : ""}>
+                  {s.title}
+                  {s.owner && <span className="tag">Nur für dich</span>}
+                </b>
+                <small>
+                  {[s.note, nameOf(s.marked_by) && `von ${nameOf(s.marked_by)}`]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+              </div>
+              {s.keep ? (
+                <button className="link" onClick={() => setNeeded(s.id, false)}>
+                  Doch noch da
+                </button>
+              ) : (
+                <DeleteButton
+                  what={s.title}
+                  onDelete={() =>
+                    run(() => pb.collection("supplies").delete(s.id))
+                  }
+                />
+              )}
+            </div>
+          ))}
+        </div>
         {bought.length > 0 && receipt && (
           <Receipt
             wg={wg}
@@ -264,54 +267,56 @@ export function Shopping({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
             wem sie gehören.
           </p>
         )}
-        {stock.map((s) => {
-          const mine = s.owner === me.id;
-          return (
-            <div className="row" key={s.id}>
-              <div className="grow">
-                <b>
-                  {s.title}
-                  {s.owner && (
-                    <span className="tag">
-                      {mine ? "Nur für dich" : `Gehört ${nameOf(s.owner)}`}
-                    </span>
+        <div className="entries">
+          {stock.map((s) => {
+            const mine = s.owner === me.id;
+            return (
+              <div className="row" key={s.id}>
+                <div className="grow">
+                  <b>
+                    {s.title}
+                    {s.owner && (
+                      <span className="tag">
+                        {mine ? "Nur für dich" : `Gehört ${nameOf(s.owner)}`}
+                      </span>
+                    )}
+                  </b>
+                  {s.note && <small>{s.note}</small>}
+                  {mine && (
+                    <button
+                      className="link small fit"
+                      aria-label={`${s.title} für alle freigeben`}
+                      onClick={() =>
+                        run(() =>
+                          pb.collection("supplies").update(s.id, { owner: "" }),
+                        )
+                      }
+                    >
+                      Für alle freigeben
+                    </button>
                   )}
-                </b>
-                {s.note && <small>{s.note}</small>}
-                {mine && (
-                  <button
-                    className="link small fit"
-                    aria-label={`${s.title} für alle freigeben`}
-                    onClick={() =>
-                      run(() =>
-                        pb.collection("supplies").update(s.id, { owner: "" }),
-                      )
-                    }
-                  >
-                    Für alle freigeben
-                  </button>
+                </div>
+                {(!s.owner || mine) && (
+                  <>
+                    <button
+                      className="secondary"
+                      aria-label={`${s.title} ist leer`}
+                      onClick={() => setNeeded(s.id, true)}
+                    >
+                      Ist leer
+                    </button>
+                    <DeleteButton
+                      what={s.title}
+                      onDelete={() =>
+                        run(() => pb.collection("supplies").delete(s.id))
+                      }
+                    />
+                  </>
                 )}
               </div>
-              {(!s.owner || mine) && (
-                <>
-                  <button
-                    className="secondary"
-                    aria-label={`${s.title} ist leer`}
-                    onClick={() => setNeeded(s.id, true)}
-                  >
-                    Ist leer
-                  </button>
-                  <DeleteButton
-                    what={s.title}
-                    onDelete={() =>
-                      run(() => pb.collection("supplies").delete(s.id))
-                    }
-                  />
-                </>
-              )}
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
         {adding ? (
           <RecordForm
             fields={STOCK}
@@ -324,6 +329,6 @@ export function Shopping({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           </button>
         )}
       </Card>
-    </div>
+    </Cards>
   );
 }

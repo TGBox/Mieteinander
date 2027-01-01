@@ -27,25 +27,27 @@ export function Notices({ wg, run }: { wg: Wg; run: Run }) {
           Alle als gelesen markieren
         </button>
       )}
-      {wg.notices.map((n) => (
-        <a
-          className={`notice ${n.read ? "" : "unread"}`}
-          key={n.id}
-          href={`#${n.link || "heute"}`}
-          onClick={() => {
-            if (!n.read) void markRead([n.id]);
-          }}
-        >
-          <span className="grow">
-            <b>
-              {n.title}
-              {!n.read && <span className="hidden"> (ungelesen)</span>}
-            </b>
-            <small>{n.body}</small>
-          </span>
-          <small>{when(n.created)}</small>
-        </a>
-      ))}
+      <div className="entries">
+        {wg.notices.map((n) => (
+          <a
+            className={`notice ${n.read ? "" : "unread"}`}
+            key={n.id}
+            href={`#${n.link || "heute"}`}
+            onClick={() => {
+              if (!n.read) void markRead([n.id]);
+            }}
+          >
+            <span className="grow">
+              <b>
+                {n.title}
+                {!n.read && <span className="hidden"> (ungelesen)</span>}
+              </b>
+              <small>{n.body}</small>
+            </span>
+            <small>{when(n.created)}</small>
+          </a>
+        ))}
+      </div>
     </Card>
   );
 }

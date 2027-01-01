@@ -1,6 +1,7 @@
 import { addDays, localToday } from "../../shared/dates";
 import { wasteLabel } from "../../shared/notices";
 import { hints, type Sky, sky } from "../../shared/weather";
+import { Cards } from "./Cards";
 import { feedOf } from "./api";
 import { Card, longDay, when } from "./ui";
 import type { Wg } from "./useWg";
@@ -60,7 +61,7 @@ export function Weather({ wg }: { wg: Wg }) {
 
   return (
     <>
-      <div className="cards">
+      <Cards>
         {days.map((d) => {
           const { icon, label } = sky(d.code);
           const plans = [
@@ -115,7 +116,7 @@ export function Weather({ wg }: { wg: Wg }) {
             </Card>
           );
         })}
-      </div>
+      </Cards>
       <p className="muted">
         Stand {when(feed!.fetched)}, wird stündlich erneuert. Daten:{" "}
         <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">

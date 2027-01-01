@@ -1,4 +1,5 @@
 import { pb } from "./api";
+import { Cards } from "./Cards";
 import { type Field, RecordCard } from "./forms";
 import { AddPhotos, PhotoList } from "./Photos";
 import type { Run, Wg } from "./useWg";
@@ -31,7 +32,7 @@ const STASH: Field[] = [
 /** Where things are kept, so nobody has to ask */
 export function Stashes({ wg, run }: { wg: Wg; run: Run }) {
   return (
-    <div className="cards">
+    <Cards>
       <RecordCard
         title="Wo ist was?"
         collection="stashes"
@@ -66,6 +67,6 @@ export function Stashes({ wg, run }: { wg: Wg; run: Run }) {
           <p className="muted">Auch die Suche oben findet jeden Eintrag.</p>
         )}
       </RecordCard>
-    </div>
+    </Cards>
   );
 }

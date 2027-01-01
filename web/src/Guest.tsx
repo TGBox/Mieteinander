@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { localToday } from "../../shared/dates";
 import type { Stop } from "../../shared/transit";
 import { type Security, wifiText } from "../../shared/wifi";
+import { Cards } from "./Cards";
 import { messageOf, pb } from "./api";
 import { DepartureRow } from "./Bus";
 import { type Field, RecordForm } from "./forms";
@@ -76,7 +77,7 @@ export function Guest({ token }: { token: string }) {
         </p>
       )}
       {view && (
-        <div className="cards">
+        <Cards>
           {view.wifi_name && (
             <Card title="WLAN">
               <Qr
@@ -130,7 +131,7 @@ export function Guest({ token }: { token: string }) {
               </Card>
             </div>
           ))}
-        </div>
+        </Cards>
       )}
       {view && (
         <button

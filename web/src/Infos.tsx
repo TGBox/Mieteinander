@@ -1,4 +1,5 @@
 import { HABITS, type Habit } from "../../shared/food";
+import { Cards } from "./Cards";
 import { type Field, RecordCard } from "./forms";
 import { Address, Wifi } from "./Household";
 import { GuestAccess } from "./Guest";
@@ -65,7 +66,7 @@ function PeopleData({ wg }: { wg: Wg }) {
 export function Infos({ wg, run }: { wg: Wg; run: Run }) {
   const home = wg.household[0];
   return (
-    <div className="cards">
+    <Cards>
       <RecordCard
         title="Wichtige Nummern"
         collection="contacts"
@@ -108,6 +109,6 @@ export function Infos({ wg, run }: { wg: Wg; run: Run }) {
         )}
       />
       <PeopleData wg={wg} />
-    </div>
+    </Cards>
   );
 }

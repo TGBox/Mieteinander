@@ -3,6 +3,7 @@ import { localToday, mondayOf } from "../../shared/dates";
 import { usage } from "../../shared/meters";
 import { formatEuro } from "../../shared/money";
 import { lastMonths, streak, sumBy } from "../../shared/stats";
+import { Cards } from "./Cards";
 import { type ChoreRun, messageOf, pb, type Purchase } from "./api";
 import { CATEGORIES } from "./Money";
 import { Avatar, Card, monthName, shortDay } from "./ui";
@@ -276,7 +277,7 @@ export function Stats({ wg }: { wg: Wg }) {
   const version = `${wg.purchases.map((p) => `${p.id}${p.status}${p.amount}${p.category}`).join()}${wg.runs.map((r) => Number(r.done)).join("")}`;
   const { history, error } = useHistory(since, version);
   return (
-    <div className="cards">
+    <Cards>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -286,6 +287,6 @@ export function Stats({ wg }: { wg: Wg }) {
       {history && <Spending purchases={history.purchases} wg={wg} />}
       {history && <Cleaning runs={history.runs} wg={wg} />}
       <Consumption wg={wg} />
-    </div>
+    </Cards>
   );
 }

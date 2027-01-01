@@ -1,6 +1,7 @@
 import { type ChangeEvent, useEffect, useState } from "react";
 import { DIETS, HABITS } from "../../shared/food";
 import { type Kind, KINDS } from "../../shared/notices";
+import { Cards } from "./Cards";
 import { messageOf, pb, type User } from "./api";
 import { ColorPicker, readColor, ThemeOptions } from "./Colors";
 import { type Field, RecordForm } from "./forms";
@@ -220,6 +221,77 @@ function HourSelect({
   );
 }
 
+/** One line per topic. The single kinds only show up when asked for. */
+function NoticeGroup({
+  group,
+  off,
+  disabled,
+  onChange,
+}: {
+  group: string;
+  off: Kind[];
+  disabled: boolean;
+  onChange: (off: Kind[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const kinds = KINDS.filter((k) => k.group === group);
+  const on = kinds.filter((k) => !off.includes(k.kind)).length;
+  const others = off.filter((kind) => !kinds.some((k) => k.kind === kind));
+  return (
+    <div className={`notice-group ${open ? "open" : ""}`}>
+      <div className="row">
+        <label className="tick grow">
+          <input
+            type="checkbox"
+            ref={(input) => {
+              if (input) input.indeterminate = on > 0 && on < kinds.length;
+            }}
+            checked={on === kinds.length}
+            disabled={disabled}
+            onChange={() =>
+              onChange(
+                on === kinds.length
+                  ? [...others, ...kinds.map((k) => k.kind)]
+                  : others,
+              )
+            }
+          />
+          {group}
+        </label>
+        <button
+          className="link"
+          aria-expanded={open}
+          aria-label={`${group} einzeln einstellen, ${on} von ${kinds.length} an`}
+          onClick={() => setOpen(!open)}
+        >
+          {on} von {kinds.length}
+        </button>
+      </div>
+      {open && (
+        <div className="ticks">
+          {kinds.map(({ kind, label }) => (
+            <label className="tick" key={kind}>
+              <input
+                type="checkbox"
+                checked={!off.includes(kind)}
+                disabled={disabled}
+                onChange={(e) =>
+                  onChange(
+                    e.target.checked
+                      ? off.filter((k) => k !== kind)
+                      : [...off, kind],
+                  )
+                }
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function NoticeOptions({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   const [busy, setBusy] = useState(false);
   const saved = wg.noticeSettings[0];
@@ -253,28 +325,17 @@ function NoticeOptions({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
       {!paused && (
         <>
           <ThisDevice me={me} />
-          {groups.map((group) => (
-            <fieldset className="ticks" key={group}>
-              <legend>{group}</legend>
-              {KINDS.filter((k) => k.group === group).map(({ kind, label }) => (
-                <label className="tick" key={kind}>
-                  <input
-                    type="checkbox"
-                    checked={!off.includes(kind)}
-                    disabled={busy}
-                    onChange={(e) =>
-                      change({
-                        off: e.target.checked
-                          ? off.filter((k) => k !== kind)
-                          : [...off, kind],
-                      })
-                    }
-                  />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-          ))}
+          <div className="notice-groups">
+            {groups.map((group) => (
+              <NoticeGroup
+                key={group}
+                group={group}
+                off={off}
+                disabled={busy}
+                onChange={(next) => change({ off: next })}
+              />
+            ))}
+          </div>
           <HourSelect
             label="Erinnerungen kommen ab"
             value={remind_hour}
@@ -327,7 +388,7 @@ const keyOf = (fields: Field[], me: User) =>
 
 export function Account({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   return (
-    <div className="cards">
+    <Cards>
       <Profile me={me} run={run} />
       <ThemeOptions me={me} run={run} />
       <NoticeOptions wg={wg} me={me} run={run} />
@@ -369,6 +430,6 @@ export function Account({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           Abmelden
         </button>
       </Card>
-    </div>
+    </Cards>
   );
 }

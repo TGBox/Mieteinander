@@ -1,6 +1,7 @@
 import { type FormEvent, Fragment, useState } from "react";
 import { addDays, localToday, mondayOf } from "../../shared/dates";
 import { isAvailable } from "../../shared/planner";
+import { Cards } from "./Cards";
 import { pb, type Routine, type User } from "./api";
 import { type Field, RecordCard } from "./forms";
 import {
@@ -153,7 +154,7 @@ export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   }
 
   return (
-    <div className="cards">
+    <Cards>
       <Card title="Putzrad">
         <div className="week">
           <button
@@ -272,6 +273,6 @@ export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
         </form>
       </Card>
       <Routines wg={wg} me={me} run={run} />
-    </div>
+    </Cards>
   );
 }

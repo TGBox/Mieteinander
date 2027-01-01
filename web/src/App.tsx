@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { localToday } from "../../shared/dates";
+import { Cards } from "./Cards";
 import { pb, type User } from "./api";
 import { Account } from "./Account";
 import { type Area, areaOf, AREAS, type PageId, PAGES } from "./areas";
@@ -52,7 +53,7 @@ const Icon = ({ path }: { path: string }) => (
 /** On phones only: the areas that do not fit into the bar */
 function More() {
   return (
-    <div className="cards">
+    <Cards>
       {AREAS.filter((a) => !a.phone).map((a) => (
         <Card key={a.label} title={a.label}>
           <Tabs area={a} />
@@ -64,7 +65,7 @@ function More() {
           Dein Konto
         </a>
       </div>
-    </div>
+    </Cards>
   );
 }
 

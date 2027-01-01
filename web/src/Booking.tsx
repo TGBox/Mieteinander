@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { localToday } from "../../shared/dates";
+import { Cards } from "./Cards";
 import { type Booking, pb, type User } from "./api";
 import { Avatar, Card, DeleteButton } from "./ui";
 import type { Run, Wg } from "./useWg";
@@ -158,7 +159,7 @@ export function Bookings({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   };
 
   return (
-    <div className="cards">
+    <Cards>
       {list("washer", "Waschmaschine")}
       {list("bath", "Bad")}
       <Card title="Auf der Wäscheleine">
@@ -190,6 +191,6 @@ export function Bookings({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           kannst du das in <a href="#konto">deinem Konto</a>.
         </p>
       </Card>
-    </div>
+    </Cards>
   );
 }

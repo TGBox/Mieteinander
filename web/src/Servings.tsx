@@ -8,6 +8,7 @@ import {
   shownLabels,
 } from "../../shared/food";
 import { linesOf } from "../../shared/lists";
+import { Cards } from "./Cards";
 import { pb, type Serving, type User } from "./api";
 import { type Field, RecordForm } from "./forms";
 import { INGREDIENTS } from "./Meals";
@@ -293,7 +294,7 @@ export function Servings({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
     ));
   return (
     <>
-      <div className="cards">
+      <Cards>
         <Card title="Essen ist fertig">
           {fresh.length === 0 && !adding && (
             <p className="muted">
@@ -311,11 +312,11 @@ export function Servings({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
         </Card>
         {cards(fresh)}
         <Diets wg={wg} />
-      </div>
+      </Cards>
       {past.length > 0 && (
         <details>
           <summary>Zuletzt gekocht ({past.length})</summary>
-          <div className="cards">{cards(past)}</div>
+          <Cards>{cards(past)}</Cards>
         </details>
       )}
     </>
