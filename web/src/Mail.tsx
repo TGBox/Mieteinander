@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { deliveryTime } from "../../shared/agenda";
 import { localToday } from "../../shared/dates";
 import { Cards } from "./Cards";
 import { type MailItem, pb, type User } from "./api";
@@ -65,12 +66,6 @@ const ARRIVED: Field[] = [
 type Props = { wg: Wg; me: User; run: Run };
 
 const kindOf = (item: MailItem) => (item.kind === "letter" ? "Brief" : "Paket");
-
-export function deliveryTime({ time_from, time_until }: MailItem): string {
-  if (time_from && time_until) return `${time_from} bis ${time_until} Uhr`;
-  if (time_from) return `ab ${time_from} Uhr`;
-  return time_until ? `bis ${time_until} Uhr` : "";
-}
 
 /** Whether somebody has already emptied the letterbox today */
 function Letterbox({ wg, me, run }: Props) {

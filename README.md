@@ -57,7 +57,7 @@ Dafür ist [Tailscale](https://tailscale.com/) vorbereitet, ein privates Netz f�
 
 1. Bei Tailscale ein Konto anlegen und in der Verwaltung unter „DNS“ MagicDNS und HTTPS-Zertifikate einschalten. Der Name der Adresse steht danach in öffentlichen Zertifikatslisten.
 2. `docker compose --profile handy up -d` ausführen.
-3. `docker compose --profile handy logs tailscale` zeigt einen Link. Im Browser öffnen und den Server bestätigen.
+3. `docker compose --profile handy logs tailscale` zeigt einen Link. Im Browser öffnen und den Server bestätigen. Danach in der Verwaltung beim Gerät `mieteinander` „Disable key expiry“ wählen, sonst muss man die Anmeldung regelmäßig erneuern.
 4. Tailscale auf den Handys installieren und die Mitbewohner in das Netz einladen.
 5. `https://mieteinander.<euer-netz>.ts.net` öffnen und zum Home-Bildschirm hinzufügen.
 
@@ -167,6 +167,8 @@ Die Regeln stehen in `shared/planner.ts`, die Tests daneben.
 
 ## Kalender-Abo und Gästezugang
 
+- Der Kalender in der App und das Abo auf dem Handy zeigen dieselben Einträge: alles, was die ganze WG betrifft, dazu deine eigenen Putzdienste, Aufgaben, Verträge und Essen. Welche das sind, steht nur in `shared/agenda.ts`.
+- Eine Abwesenheit ohne Ende gilt überall bis auf Weiteres. Im Handykalender reicht sie ein Jahr voraus und verlängert sich bei jedem Abruf.
 - Beides sind geheime Links, die ohne Anmeldung funktionieren und sich jederzeit löschen lassen. Danach sind sie sofort ungültig.
 - Der Gästezugang zeigt WLAN, Hausregeln, Adresse und Busse, sonst nichts. Man kann ihn auf dem eigenen Handy zeigen, scannen lassen oder als Aushang drucken.
 - Beide Links gehen nur auf Geräten, die den Server erreichen. Google Kalender ruft Abos über das Internet ab und scheitert deshalb an einer privaten Adresse. Das iPhone und Apps wie ICSx⁵ fragen selbst nach.

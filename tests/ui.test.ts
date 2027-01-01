@@ -378,7 +378,24 @@ describe("the app in the browser", () => {
     await see(kim, "Mama kommt vorbei");
     await press(alex, "Kalender-Abo einrichten");
     const address = await alex.getByLabel(/Oder diese Adresse/).inputValue();
-    expect(await (await fetch(address)).text()).toContain("Mama kommt vorbei");
+    const feed = async () => (await fetch(address)).text();
+    expect(await feed()).toContain("Mama kommt vorbei");
+
+    // No end means the same here as in "Unsere WG"
+    await press(alex, "Eintrag hinzufügen");
+    await alex.getByLabel("Was?").selectOption("away");
+    await alex.getByLabel("Bis (leer: bis auf Weiteres)").waitFor();
+    await press(alex, "Eintragen");
+    await see(alex, "Alex ist weg");
+    await see(kim, /ab .* · bis auf Weiteres/);
+    expect(await feed()).toContain("SUMMARY:Alex ist weg");
+    await open(alex, "wg");
+    const away = card(alex, "Mitbewohner").locator(".person", {
+      hasText: "Alex",
+    });
+    await see(away, /Weg ab .* bis auf Weiteres/);
+    await press(away, "Wieder da");
+    await see(away, "Ist da");
 
     await open(alex, "wg");
     const people = card(alex, "Mitbewohner");

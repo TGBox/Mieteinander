@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { birthdayIn, monthPage } from "./calendar";
 import { parseReading, usage } from "./meters";
 import { toCalendar } from "./feed";
+import { agendaOf, type Dated, entriesBetween, toFeed } from "./agenda";
 import { search } from "./search";
 import { lastMonths, streak, sumBy } from "./stats";
 import { readWasteCalendar } from "./ics";
@@ -250,6 +251,83 @@ describe("meters", () => {
     ).toEqual([
       { from: "2026-02-10", until: "2026-02-20", used: 20, perDay: 2 },
       { from: "2026-01-01", until: "2026-01-11", used: 50, perDay: 5 },
+    ]);
+  });
+});
+
+describe("agenda", () => {
+  const empty: Dated = {
+    users: [
+      { id: "a", name: "Alex", birthday: "2000-01-05" },
+      { id: "k", name: "Kim", birthday: "" },
+    ],
+    chores: [{ id: "c", title: "Bad" }],
+    runs: [],
+    absences: [],
+    tasks: [],
+    routines: [],
+    events: [],
+    gatherings: [],
+    mail: [],
+    waste: [],
+    landlordNews: [],
+    documents: [],
+    contracts: [],
+    moves: [],
+    meals: [],
+  };
+  it("keeps an absence without an end open in the app and on the phone", () => {
+    const entries = agendaOf(
+      {
+        ...empty,
+        absences: [{ id: "x", user: "k", from: "2026-01-10", until: "" }],
+      },
+      "a",
+    );
+    const shown = (first: string, last: string) =>
+      entriesBetween(entries, first, last).filter((e) => e.id === "x").length;
+    expect(shown("2030-01-01", "2030-01-31")).toBe(1);
+    expect(shown("2026-01-01", "2026-01-09")).toBe(0);
+    expect(
+      toFeed(entries, "2026-10-01", "2026-12-01").find((e) => e.uid === "x"),
+    ).toMatchObject({
+      title: "Kim ist weg",
+      from: "2026-01-10",
+      until: "2027-12-01",
+      note: "bis auf Weiteres",
+    });
+  });
+  it("shows what concerns everyone or the person", () => {
+    const due = { done: false, due_on: "2026-01-10" };
+    const run = { chore: "c", week: "2026-01-05" };
+    const entries = agendaOf(
+      {
+        ...empty,
+        runs: [
+          { id: "r1", assignee: "a", ...run },
+          { id: "r2", assignee: "k", ...run },
+        ],
+        tasks: [
+          { id: "t1", title: "Meins", assignee: "a", ...due },
+          { id: "t2", title: "Fremdes", assignee: "k", ...due },
+        ],
+        contracts: [
+          { id: "c1", title: "Strom", holders: [], cancel_by: "2026-01-11" },
+          { id: "c2", title: "Gas", holders: ["k"], cancel_by: "2026-01-11" },
+        ],
+      },
+      "a",
+    );
+    expect(
+      entriesBetween(entries, "2026-01-01", "2026-01-31").map((e) => [
+        e.from,
+        e.title,
+      ]),
+    ).toEqual([
+      ["2026-01-05", "Putzdienst: Bad"],
+      ["2026-01-05", "Alex hat Geburtstag"],
+      ["2026-01-10", "Meins"],
+      ["2026-01-11", "Strom kündigen"],
     ]);
   });
 });
