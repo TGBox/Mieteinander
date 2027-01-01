@@ -6,6 +6,7 @@ import { wasteLabel } from "../../shared/notices";
 import { addMonths } from "../../shared/payments";
 import { pb, type User } from "./api";
 import { deliveryTime } from "./Mail";
+import { SAVED } from "./Toast";
 import { Card, DeleteButton, longDay, monthName, shortDay } from "./ui";
 import type { Run, Wg } from "./useWg";
 
@@ -172,17 +173,19 @@ function NewEntry({
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim();
     const until = text("until") || from;
-    const saved = await run(() =>
-      away
-        ? pb.collection("absences").create({ user: me.id, from, until })
-        : pb.collection("events").create({
-            kind,
-            from,
-            until,
-            title: text("title"),
-            time: text("time"),
-            note: text("note"),
-          }),
+    const saved = await run(
+      () =>
+        away
+          ? pb.collection("absences").create({ user: me.id, from, until })
+          : pb.collection("events").create({
+              kind,
+              from,
+              until,
+              title: text("title"),
+              time: text("time"),
+              note: text("note"),
+            }),
+      SAVED,
     );
     if (saved) onDone(from);
   }

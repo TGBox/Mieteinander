@@ -48,14 +48,16 @@ function Reserve({
     const end = new Date(
       start.getTime() + Number(form.get("minutes")) * 60_000,
     );
-    await run(() =>
-      pb.collection("bookings").create({
-        what,
-        user: me.id,
-        start: start.toISOString(),
-        end: end.toISOString(),
-        dry_hours: Number(form.get("dry") ?? 0),
-      }),
+    await run(
+      () =>
+        pb.collection("bookings").create({
+          what,
+          user: me.id,
+          start: start.toISOString(),
+          end: end.toISOString(),
+          dry_hours: Number(form.get("dry") ?? 0),
+        }),
+      "Reserviert",
     );
   }
   return (

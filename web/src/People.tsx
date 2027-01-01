@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { addDays, localToday } from "../../shared/dates";
 import { type Absence, pb, type User } from "./api";
 import { Moves } from "./Moves";
+import { SAVED } from "./Toast";
 import { Avatar, Card, shortDay } from "./ui";
 import { PasswordHelp } from "./Passwords";
 import type { Run, Wg } from "./useWg";
@@ -20,8 +21,9 @@ function AbsenceForm({
     event.preventDefault();
     const until = String(new FormData(event.currentTarget).get("until"));
     if (
-      await run(() =>
-        pb.collection("absences").create({ user: user.id, from, until }),
+      await run(
+        () => pb.collection("absences").create({ user: user.id, from, until }),
+        SAVED,
       )
     )
       onDone();
@@ -75,7 +77,10 @@ export function People({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
     const title = String(new FormData(form).get("title")).trim();
     if (
       title &&
-      (await run(() => pb.collection("chores").create({ title, active: true })))
+      (await run(
+        () => pb.collection("chores").create({ title, active: true }),
+        SAVED,
+      ))
     )
       form.reset();
   }

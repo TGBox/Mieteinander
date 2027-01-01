@@ -32,6 +32,7 @@ import { Servings } from "./Servings";
 import { Shopping } from "./Shopping";
 import { Stashes } from "./Stashes";
 import { Stats } from "./Stats";
+import { Toast } from "./Toast";
 import { Today } from "./Today";
 import { Avatar, Card, longDay } from "./ui";
 import { useWg } from "./useWg";
@@ -213,6 +214,7 @@ function Home({ userId }: { userId: string }) {
         {tab === "mehr" && <More />}
         {wg && me && tab === "wg" && <People wg={wg} me={me} run={run} />}
       </main>
+      <Toast />
     </div>
   );
 }

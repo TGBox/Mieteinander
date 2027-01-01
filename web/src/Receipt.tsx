@@ -4,6 +4,7 @@ import { formatEuro, parseEuro } from "../../shared/money";
 import { type Category, Hint, messageOf, pb, type User } from "./api";
 import { CATEGORIES } from "./Money";
 import { shrink } from "./Photos";
+import { announce, SAVED } from "./Toast";
 import type { Run, Wg } from "./useWg";
 
 const MAX_LINES = 60;
@@ -142,10 +143,12 @@ export function Receipt({
       });
       if (saved) {
         // Pictures cannot be part of the batch above
-        if (photos.length > 0)
-          await run(() =>
+        const complete =
+          photos.length === 0 ||
+          (await run(() =>
             pb.collection("purchases").update(purchase, { "photos+": photos }),
-          );
+          ));
+        if (complete) announce(SAVED);
         onDone();
       }
     } catch (e) {

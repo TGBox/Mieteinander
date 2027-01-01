@@ -14,6 +14,7 @@ import { type Field, RecordCard, RecordForm } from "./forms";
 import { PhotoList } from "./Photos";
 import { Receipt } from "./Receipt";
 import { nextDay } from "../../shared/payments";
+import { SAVED } from "./Toast";
 import { Avatar, Card, DeleteButton, shortDay, when } from "./ui";
 import type { Run, Wg } from "./useWg";
 
@@ -138,7 +139,7 @@ export function Account({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
               await pb
                 .collection("balances")
                 .create({ amount, note: String(values.get("note")).trim() });
-            }).then((saved) => saved && form.reset());
+            }, SAVED).then((saved) => saved && form.reset());
           }}
         >
           <div className="pair">

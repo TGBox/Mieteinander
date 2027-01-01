@@ -12,6 +12,7 @@ import {
   pushProblem,
   signOut,
 } from "./push";
+import { SAVED } from "./Toast";
 import { Avatar, Card } from "./ui";
 import { ChangePassword } from "./Passwords";
 import type { Run, Wg } from "./useWg";
@@ -63,7 +64,7 @@ const HABIT_FIELDS: Field[] = [
 
 function Profile({ me, run }: { me: User; run: Run }) {
   const update = (values: Record<string, unknown> | FormData) =>
-    run(() => pb.collection("users").update(me.id, values));
+    run(() => pb.collection("users").update(me.id, values), SAVED);
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -73,7 +74,7 @@ function Profile({ me, run }: { me: User; run: Run }) {
       const values = new FormData();
       values.set("avatar", await toPortrait(file), "profil.jpg");
       await pb.collection("users").update(me.id, values);
-    });
+    }, SAVED);
     input.value = "";
   }
 
@@ -339,10 +340,10 @@ export function Account({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           className=""
           fields={PERSONAL}
           initial={me}
-          onSave={async (values) => {
-            await run(() => pb.collection("users").update(me.id, values));
-            return false; // keep what was typed
-          }}
+          keep
+          onSave={(values) =>
+            run(() => pb.collection("users").update(me.id, values))
+          }
         />
       </Card>
       <Card title="Essen und Gewohnheiten">
@@ -355,10 +356,10 @@ export function Account({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           className=""
           fields={HABIT_FIELDS}
           initial={me}
-          onSave={async (values) => {
-            await run(() => pb.collection("users").update(me.id, values));
-            return false; // keep what was typed
-          }}
+          keep
+          onSave={(values) =>
+            run(() => pb.collection("users").update(me.id, values))
+          }
         />
       </Card>
       <ChangePassword me={me} />

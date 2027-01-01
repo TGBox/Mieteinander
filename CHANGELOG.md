@@ -1,8 +1,13 @@
 # Changelog
 
+## SemVer v0.21.1
+
+- 2027-01-01 (d82c2ea): fix: confirm on screen that something was saved
+
 ## SemVer v0.21.0
 
-- 2027-01-01 (c0c6287): feat: share cooked food and say what everyone eats
+- 2027-01-01 (0c45d49): Merge pull request #15 from TGBox/claude/project-thread-o9yel3
+- 2027-01-01 (9802335): feat: share cooked food and say what everyone eats
 
 ## SemVer v0.20.0
 
