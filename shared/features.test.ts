@@ -274,6 +274,7 @@ describe("agenda", () => {
     documents: [],
     contracts: [],
     moves: [],
+    candidates: [],
     meals: [],
   };
   it("keeps an absence without an end open in the app and on the phone", () => {
@@ -315,6 +316,10 @@ describe("agenda", () => {
           { id: "c1", title: "Strom", holders: [], cancel_by: "2026-01-11" },
           { id: "c2", title: "Gas", holders: ["k"], cancel_by: "2026-01-11" },
         ],
+        candidates: [
+          { id: "v1", name: "Toni", day: "2026-01-12", time: "9:30" },
+          { id: "v2", name: "Mika", day: "", time: "" },
+        ],
       },
       "a",
     );
@@ -328,7 +333,12 @@ describe("agenda", () => {
       ["2026-01-05", "Alex hat Geburtstag"],
       ["2026-01-10", "Meins"],
       ["2026-01-11", "Strom kündigen"],
+      ["2026-01-12", "Besichtigung mit Toni"],
     ]);
+    expect(entries.find((e) => e.id === "v1")).toMatchObject({
+      time: "09:30",
+      info: "um 9:30 Uhr",
+    });
   });
 });
 

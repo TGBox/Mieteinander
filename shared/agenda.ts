@@ -40,6 +40,7 @@ export type Dated = {
   documents: Rec<Titled & { deadline: Day | "" }>[];
   contracts: Rec<Titled & { holders: string[]; cancel_by: Day | "" }>[];
   moves: Rec<{ name: string; kind: string; day: Day }>[];
+  candidates: Rec<{ name: string; day: Day | ""; time: string }>[];
   meals: Rec<Titled & { day: Day; cook: string; eaters: string[] }>[];
 };
 
@@ -163,6 +164,16 @@ export function agendaOf(wg: Dated, me: string): AgendaEntry[] {
       m.id,
       m.day,
       `${m.name} zieht ${m.kind === "in" ? "ein" : "aus"}`,
+    );
+  // Contact details stay in the app, because phones may pass their calendar on
+  for (const c of wg.candidates)
+    on(
+      "candidates",
+      c.id,
+      c.day,
+      `Besichtigung mit ${c.name}`,
+      sayTime(c.time),
+      clockOf(c.time),
     );
   for (const m of wg.meals)
     if (m.cook === me || m.eaters.includes(me))

@@ -1,11 +1,19 @@
 # Changelog
 
+## SemVer v0.24.0
+
+- 2027-01-01 (8b3b877): feat: show visits of candidates in the calendar
+
 ## SemVer v0.23.0
 
-- 2027-01-01 (cfe0694): feat: ask before swapping duties, keep keys, find roommates and set the majority
+- 2027-01-01 (9e6c8c5): Merge pull request #20 from TGBox/claude/project-thread-o9yel3
+- 2027-01-01 (6393c47): Merge pull request #19 from TGBox/claude/project-thread-q4lzka
+- 2027-01-01 (31a762e): feat: ask before swapping duties, keep keys, find roommates and set the majority
 
 ## SemVer v0.22.0
 
+- 2027-01-01 (6191d07): docs: keep the HTTPS address from expiring
+- 2027-01-01 (7d2b12b): fix: show the same entries in the app calendar and on the phone
 - 2027-01-01 (7d93e52): Merge pull request #18 from TGBox/claude/project-thread-q4lzka
 - 2027-01-01 (48f9c41): fix: keep the message about a failed change while the lists reload
 - 2027-01-01 (991c11b): test: use every area of the app in a real browser

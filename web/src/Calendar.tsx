@@ -19,6 +19,7 @@ const COLORS: Partial<Record<AgendaEntry["kind"], "event" | "away" | "waste">> =
     events: "event",
     gatherings: "event",
     moves: "event",
+    candidates: "event",
     users: "event",
     meals: "event",
     absences: "away",
