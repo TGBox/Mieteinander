@@ -466,6 +466,14 @@ describe("the app in the browser", () => {
     await fill(card(kim, "Waschmaschine"), "Ab", "11:00");
     await press(card(kim, "Waschmaschine"), "Reservieren");
     await see(kim, "In dieser Zeit hat schon Alex reserviert.");
+    // The message stays until it is closed, even if everything is loaded again
+    const again = kim.waitForResponse("**/api/collections/stashes/records*");
+    await kim.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    await again;
+    await kim.waitForTimeout(300);
+    await see(kim, "In dieser Zeit hat schon Alex reserviert.");
     await press(kim, "Schließen");
 
     await open(alex, "verleih");

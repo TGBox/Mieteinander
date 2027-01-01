@@ -257,6 +257,7 @@ const KEYS = Object.keys(SOURCES) as (keyof Wg)[];
 export function useWg() {
   const [data, setData] = useState<Partial<Wg>>({});
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [asked] = useState(() => new Map<keyof Wg, number>());
   const [shown] = useState(() => new Map<keyof Wg, number>());
 
@@ -278,9 +279,9 @@ export function useWg() {
           ...old,
           ...Object.fromEntries(fresh.map((p) => [p.key, p.value])),
         }));
-        if (keys === KEYS) setError("");
+        if (keys === KEYS) setLoadError("");
       } catch (e) {
-        setError(messageOf(e));
+        setLoadError(messageOf(e));
       }
     },
     [asked, shown],
@@ -329,6 +330,7 @@ export function useWg() {
     ): Promise<boolean> => {
       try {
         await change();
+        setError("");
         await reload();
         if (message) announce(message);
         return true;
@@ -341,7 +343,12 @@ export function useWg() {
   );
 
   const wg = KEYS.every((key) => data[key]) ? (data as Wg) : null;
-  return { wg, error, clearError: () => setError(""), run };
+  const clearError = () => {
+    setError("");
+    setLoadError("");
+  };
+  // Loading again must not take away the message about a change that failed
+  return { wg, error: error || loadError, clearError, run };
 }
 
 export type Run = ReturnType<typeof useWg>["run"];
