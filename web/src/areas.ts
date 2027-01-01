@@ -41,7 +41,9 @@ export const AREAS = [
       { id: "pinnwand", label: "Pinnwand & Umfragen" },
       { id: "treffen", label: "Großputz & Treffen" },
       { id: "verleih", label: "Verleih" },
+      { id: "schluessel", label: "Schlüssel" },
       { id: "wg", label: "Unsere WG" },
+      { id: "mitbewohnersuche", label: "Mitbewohnersuche" },
     ],
   },
   {

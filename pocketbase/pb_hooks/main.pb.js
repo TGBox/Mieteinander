@@ -59,6 +59,18 @@ onRecordUpdateRequest((e) => {
   e.record.set("week", before.get("week"));
   const swapped = e.record.get("assignee") !== before.get("assignee");
   e.record.set("manual", swapped ? true : before.get("manual"));
+  if (swapped && !e.hasSuperuserAuth()) {
+    // Anybody else has to be asked first, see lib/swaps.js
+    if (!e.auth || e.record.get("assignee") !== e.auth.id)
+      throw new ForbiddenError("Andere musst du erst fragen.");
+    if (before.getBool("done"))
+      throw new BadRequestError("Das ist schon geputzt.");
+    require(`${__hooks}/lib/swaps.js`).checkPresence(
+      e.app,
+      e.auth.id,
+      e.record,
+    );
+  }
   const done = wg.stampDone(e);
   require(`${__hooks}/lib/steps.js`).check(e.app, e.record, done === true);
   e.next();
@@ -70,15 +82,14 @@ onRecordUpdateRequest((e) => {
       e,
       `${title} übernimmt jetzt ${wg.nameOf(e.app, e.record.get("assignee"))}.`,
     );
-    if (!e.auth || e.auth.id !== e.record.get("assignee"))
-      require(`${__hooks}/lib/notices.js`).notify(e.app, {
-        user: e.record.get("assignee"),
-        kind: "task_new",
-        key: `swap:${e.record.id}:${Date.now()}`,
-        title: `Du übernimmst: ${title}`,
-        body: "Der Putzdienst wurde getauscht.",
-        link: "aufgaben",
-      });
+    require(`${__hooks}/lib/notices.js`).notify(e.app, {
+      user: before.get("assignee"),
+      kind: "swap",
+      key: `taken:${e.record.id}:${Date.now()}`,
+      title: `${wg.nameOf(e.app, e.record.get("assignee"))} übernimmt deinen Putzdienst`,
+      body: title,
+      link: "aufgaben",
+    });
   }
   if (done !== null)
     wg.log(e, done ? `${title} ist geputzt.` : `${title} ist wieder offen.`);

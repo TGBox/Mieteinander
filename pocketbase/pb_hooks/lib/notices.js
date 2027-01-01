@@ -125,6 +125,12 @@ function remind(app) {
         time: r.get("time"),
         link: r.get("kind") === "activity" ? "aktivitaeten" : "treffen",
       })),
+      ...all(app, "candidates", "day = {:day}", "", tomorrow).map((r) => ({
+        id: r.id,
+        title: `Besichtigung mit ${r.get("name")}`,
+        time: r.get("time"),
+        link: "mitbewohnersuche",
+      })),
     ],
     deadlines: [
       ...all(app, "documents", "deadline >= {:today}", "", { today }).map(

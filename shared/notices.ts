@@ -30,7 +30,12 @@ export const KINDS = [
   {
     kind: "task_new",
     group: "Putzen und Aufgaben",
-    label: "Neue Aufgabe oder getauschter Putzdienst für dich",
+    label: "Neue Aufgabe für dich",
+  },
+  {
+    kind: "swap",
+    group: "Putzen und Aufgaben",
+    label: "Jemand möchte einen Putzdienst tauschen oder antwortet dir",
   },
   {
     kind: "payment",
@@ -114,6 +119,11 @@ export const KINDS = [
     kind: "landlord_new",
     group: "Wohnung",
     label: "Neue Meldung vom Vermieter",
+  },
+  {
+    kind: "candidate",
+    group: "Wohnung",
+    label: "Neue Interessenten für ein Zimmer oder ein Ergebnis",
   },
   {
     kind: "deadline",

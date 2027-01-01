@@ -15,9 +15,11 @@ import { type Field, RecordCard, RecordForm } from "./forms";
 import { PhotoList } from "./Photos";
 import { Receipt } from "./Receipt";
 import { nextDay } from "../../shared/payments";
+import { majorityOf } from "../../shared/votes";
 import { SAVED } from "./Toast";
 import { Avatar, Card, DeleteButton, shortDay, when } from "./ui";
 import type { Run, Wg } from "./useWg";
+import { sayVotes, VoteButtons } from "./Votes";
 
 const STATUS = {
   logged: "Eingetragen",
@@ -304,11 +306,6 @@ function ProposalRow({
 }) {
   const votes = wg.votes.filter((v) => v.proposal === p.id);
   const mine = votes.find((v) => v.user === me.id);
-  const names = (yes: boolean) =>
-    votes
-      .filter((v) => v.yes === yes)
-      .map((v) => wg.users.find((u) => u.id === v.user)?.name ?? "Unbekannt")
-      .join(", ") || "niemand";
   const vote = (yes: boolean) =>
     run(() =>
       mine
@@ -326,9 +323,7 @@ function ProposalRow({
             {p.amount > 0 && `, etwa ${formatEuro(p.amount)}`}
           </b>
           {p.reason && <small className="lines">{p.reason}</small>}
-          <small>
-            Dafür: {names(true)} · Dagegen: {names(false)}
-          </small>
+          <small>{sayVotes(wg, votes)}</small>
         </div>
         {p.status !== "open" && (
           <span className={`chip ${p.status === "accepted" ? "good" : ""}`}>
@@ -339,20 +334,7 @@ function ProposalRow({
       <div className="buttons after">
         {p.status === "open" && (
           <>
-            <button
-              className={mine?.yes ? "primary" : "secondary"}
-              aria-pressed={mine?.yes === true}
-              onClick={() => vote(true)}
-            >
-              Dafür
-            </button>
-            <button
-              className={mine && !mine.yes ? "primary" : "secondary"}
-              aria-pressed={mine?.yes === false}
-              onClick={() => vote(false)}
-            >
-              Dagegen
-            </button>
+            <VoteButtons mine={mine} onVote={vote} />
             {p.created_by === me.id && (
               <DeleteButton
                 what={p.title}
@@ -513,8 +495,9 @@ export function Money({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           </button>
         )}
         <p className="muted">
-          Angenommen ist ein Vorschlag, wenn mehr als die Hälfte der Anwesenden
-          dafür ist.
+          Angenommen ist ein Vorschlag, wenn{" "}
+          {majorityOf(wg.household[0]?.majority).when}. Umstellen lässt sich das
+          unter <a href="#wg">Unsere WG</a>.
         </p>
       </Card>
       <RegularCosts wg={wg} run={run} />

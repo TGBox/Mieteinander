@@ -10,7 +10,7 @@ import type { Day } from "../../shared/dates";
 import type { RentItem } from "../../shared/money";
 import type { Kind, WasteKind } from "../../shared/notices";
 import type { Mark, Payment } from "../../shared/payments";
-import type { Outcome } from "../../shared/votes";
+import type { Majority, Outcome } from "../../shared/votes";
 import type { WeatherDay } from "../../shared/weather";
 import type { Security } from "../../shared/wifi";
 
@@ -54,6 +54,13 @@ export type ChoreRun = RecordModel & {
   done_by: string;
   /** Ticked "chore_steps" */
   steps: string[];
+};
+/** Somebody asks "to" to take over "run", and may offer to do "back" in return */
+export type ChoreSwap = RecordModel & {
+  run: string;
+  back: string;
+  from: string;
+  to: string;
 };
 /** Part of cleaning a room */
 export type ChoreStep = RecordModel & { chore: string; title: string };
@@ -102,6 +109,9 @@ export type Household = RecordModel &
     wifi_password: string;
     wifi_security: Security;
     bank_manager: string;
+    /** Who looks after the app. Empty means the oldest account. */
+    admins: string[];
+    majority: Majority | "";
     rules: string;
   };
 export type Contact = RecordModel & {
@@ -187,6 +197,32 @@ export type Vote = RecordModel & {
   proposal: string;
   user: string;
   yes: boolean;
+};
+/** Somebody who would like to move in */
+export type Candidate = RecordModel & {
+  name: string;
+  contact: string;
+  note: string;
+  /** When they have a look at the flat */
+  day: Day | "";
+  time: string;
+  /** What the votes say so far */
+  status: Outcome;
+  created_by: string;
+};
+export type CandidateVote = RecordModel & {
+  candidate: string;
+  user: string;
+  yes: boolean;
+};
+export type HouseKey = RecordModel & {
+  title: string;
+  holders: string[];
+  /** Somebody without an account */
+  outside: string;
+  /** Where another one is kept */
+  spare: string;
+  note: string;
 };
 /** What the server collects from outside, by name */
 export type FeedData = {

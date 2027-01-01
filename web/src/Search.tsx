@@ -161,6 +161,25 @@ function entriesOf(wg: Wg): Entry[] {
       title: d.title,
       text: join("Rezept", d.ingredients, d.note),
     })),
+    ...list("schluessel", wg.keys, (k) => ({
+      title: k.title,
+      text: join(
+        "Schlüssel",
+        ...k.holders.map(name),
+        k.outside,
+        k.spare && `Ersatz: ${k.spare}`,
+        k.note,
+      ),
+    })),
+    ...list("mitbewohnersuche", wg.candidates, (c) => ({
+      title: c.name,
+      text: join(
+        "Interesse am Zimmer",
+        c.day && shortDay(c.day),
+        c.contact,
+        c.note,
+      ),
+    })),
     ...list("verleih", wg.loans, (l) => ({
       title: l.title,
       text: join(

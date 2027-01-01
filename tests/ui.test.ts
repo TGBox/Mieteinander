@@ -136,7 +136,23 @@ describe("the app in the browser", () => {
     await see(settings, "Küche (1)");
 
     const plan = card(alex, "Putzplan der Woche");
-    await pick(plan, "Wer übernimmt Küche?", "Kim");
+    const kitchen = () =>
+      plan.getByRole("button", { name: /^Küche (selbst|abgeben)/ });
+    await kitchen().waitFor();
+    // Whoever starts with it: Alex has it first and then asks Kim
+    if (/selbst/.test((await kitchen().getAttribute("aria-label"))!))
+      await kitchen().click();
+    await press(plan, "Küche abgeben oder tauschen");
+    await pick(plan, "Wen möchtest du fragen?", "Kim");
+    await press(plan, "Anfragen");
+    await see(plan, "Kim ist gefragt");
+    await open(kim, "heute");
+    await see(card(kim, "Steht an"), "Alex möchte einen Putzdienst abgeben");
+    await open(kim, "aufgaben");
+    await press(card(kim, "Anfragen an dich"), "Ja, übernehme ich");
+    await plan
+      .getByRole("button", { name: "Küche selbst übernehmen" })
+      .waitFor();
     await open(kim, "heute");
     const duty = kim.locator(".hero", { hasText: "Küche" });
     await see(duty, "noch 1 Punkt offen");
@@ -486,6 +502,37 @@ describe("the app in the browser", () => {
     await see(loans, "Kim hat es von Alex");
     await press(loans, "Ist zurück");
     await see(loans, "Doch noch verliehen");
+  });
+
+  it("keeps keys, searches for a roommate and changes the majority", async () => {
+    await open(alex, "schluessel");
+    const keys = card(alex, "Schlüssel");
+    await press(keys, "Schlüssel eintragen");
+    await fill(keys, "Welcher Schlüssel?", "Keller");
+    await tick(keys, "Kim");
+    await fill(keys, "Wo liegt Ersatz?", "Küchenschublade");
+    await press(keys, "Speichern");
+    await see(keys, "Ersatz: Küchenschublade");
+
+    await open(alex, "wg");
+    const settings = card(alex, "Verwaltung");
+    await pick(settings, "Wie viele Anwesende", "Alle");
+    await press(settings, "Speichern");
+    await open(kim, "wg");
+    await see(card(kim, "Verwaltung"), /alle Anwesenden dafür sind/);
+    await see(card(kim, "Verwaltung"), "Umstellen kann das Alex.");
+
+    await open(alex, "mitbewohnersuche");
+    await open(kim, "mitbewohnersuche");
+    const search = card(alex, "Wer zieht ein?");
+    await press(search, "Interessenten eintragen");
+    await fill(search, "Name", "Toni");
+    await fill(search, "Besichtigung am", tomorrow);
+    await press(search, "Speichern");
+    await press(card(kim, "Wer zieht ein?"), "Dafür");
+    await see(search, "Dafür: Kim · Dagegen: niemand");
+    await press(search, "Dafür");
+    await see(card(kim, "Wer zieht ein?"), "Ihr seid dafür");
   });
 
   it("stores everything about the flat", async () => {

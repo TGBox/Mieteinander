@@ -9,9 +9,12 @@ import {
   type Booking,
   type CalendarEvent,
   type CalendarLink,
+  type Candidate,
+  type CandidateVote,
   type Chore,
   type ChoreRun,
   type ChoreStep,
+  type ChoreSwap,
   type Contact,
   type Contract,
   type Damage,
@@ -24,6 +27,7 @@ import {
   type GatheringNote,
   type GuestLink,
   type HouseDocument,
+  type HouseKey,
   type Household,
   type Landlord,
   type LandlordNews,
@@ -121,6 +125,10 @@ export type Wg = {
   passwordResets: PasswordReset[];
   purchaseItems: PurchaseItem[];
   servings: Serving[];
+  swaps: ChoreSwap[];
+  keys: HouseKey[];
+  candidates: Candidate[];
+  candidateVotes: CandidateVote[];
 };
 
 const since = () => addDays(mondayOf(localToday()), -28);
@@ -242,6 +250,10 @@ const SOURCES: { [K in keyof Wg]: Source<Wg[K]> } = {
   stashes: ["stashes", all("stashes", "title")],
   passwordResets: ["password_resets", all("password_resets")],
   servings: ["servings", latest("servings", 20)],
+  swaps: ["chore_swaps", all("chore_swaps")],
+  keys: ["keys", all("keys", "title")],
+  candidates: ["candidates", all("candidates")],
+  candidateVotes: ["candidate_votes", all("candidate_votes")],
   purchaseItems: [
     "purchase_items",
     all("purchase_items", "-bought_on,-created", () =>

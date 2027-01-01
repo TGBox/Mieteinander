@@ -1,8 +1,21 @@
 # Changelog
 
+## SemVer v0.23.0
+
+- 2027-01-01 (cfe0694): feat: ask before swapping duties, keep keys, find roommates and set the majority
+
 ## SemVer v0.22.0
 
-- 2027-01-01 (0291249): feat: use the whole width on every screen
+- 2027-01-01 (7d93e52): Merge pull request #18 from TGBox/claude/project-thread-q4lzka
+- 2027-01-01 (48f9c41): fix: keep the message about a failed change while the lists reload
+- 2027-01-01 (991c11b): test: use every area of the app in a real browser
+- 2027-01-01 (8077f1d): fix: align the phone calendar, start page and statistics with the app
+- 2027-01-01 (a6b39b6): fix: never replace a newer change with an older answer
+- 2027-01-01 (5abf5c8): fix: let people change only their own receipts, meals and mail photos
+- 2027-01-01 (5f22cc6): fix: show photos only to people who are signed in and let accounts be deleted
+- 2027-01-01 (2b83ece): fix: close gaps in the limits for sign-in and invite codes
+- 2027-01-01 (174364d): Merge pull request #17 from TGBox/claude/project-thread-o9yel3
+- 2027-01-01 (df0dfff): feat: use the whole width on every screen
 
 ## SemVer v0.21.1
 

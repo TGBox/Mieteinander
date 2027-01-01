@@ -124,6 +124,10 @@ describe("rights", () => {
       "password_resets",
       "purchase_items",
       "servings",
+      "chore_swaps",
+      "keys",
+      "candidates",
+      "candidate_votes",
     ])
       expect((await stranger.collection(name).getList()).totalItems, name).toBe(
         0,
@@ -373,6 +377,103 @@ describe("proposals", () => {
     expect(
       (await alex.collection("proposals").getOne(proposal.id)).status,
     ).toBe("declined");
+  });
+});
+
+describe("administration", () => {
+  it("lets only those who look after the app change the majority", async () => {
+    const home = (pb: PocketBase, values: object) =>
+      pb.collection("household").update(HOME, values);
+    // Alex has the oldest account
+    expect(await status(home(kim, { majority: "all" }))).toBe(403);
+    expect(await status(home(kim, { admins: [id(kim)] }))).toBe(403);
+    expect(await status(home(kim, { wifi_name: "Netz" }))).toBe(200);
+    await home(alex, { majority: "all", admins: [id(alex), id(kim)] });
+    expect(await status(home(alex, { admins: [] }))).toBe(400);
+
+    const proposal = await alex
+      .collection("proposals")
+      .create({ title: "Sofa" });
+    const state = async () =>
+      (await alex.collection("proposals").getOne(proposal.id)).status;
+    await kim
+      .collection("votes")
+      .create({ proposal: proposal.id, user: id(kim), yes: true });
+    expect(await state()).toBe("open");
+    await home(kim, { majority: "half" });
+    await cron("abstimmungen");
+    expect(await state()).toBe("accepted");
+  });
+});
+
+describe("swapping duties", () => {
+  const week = addDays(mondayOf(today), 14);
+  const duties = async () =>
+    alex.collection("chore_runs").getFullList({
+      filter: `week = "${week}"`,
+      sort: "id",
+    });
+  const owner = async (run: string) =>
+    (await alex.collection("chore_runs").getOne(run)).assignee;
+  const answer = (pb: PocketBase, swap: string, yes: boolean) =>
+    pb.send(`/api/wg/swaps/${swap}/answer`, { method: "POST", body: { yes } });
+
+  it("needs a yes and then changes both duties", async () => {
+    const all = await duties();
+    const mine = all.find((r) => r.assignee === id(alex))!;
+    const theirs = all.find((r) => r.assignee === id(kim))!;
+    const ask = (pb: PocketBase, run: string, to: string, back = "") =>
+      pb.collection("chore_swaps").create({ run, to, back });
+    const give = { assignee: id(kim) };
+    expect(
+      await status(alex.collection("chore_runs").update(mine.id, give)),
+    ).toBe(403);
+    expect(await status(ask(alex, theirs.id, id(robin)))).toBe(400);
+    expect(await status(ask(alex, mine.id, id(alex)))).toBe(400);
+    expect(await status(ask(alex, mine.id, id(robin), theirs.id))).toBe(400);
+
+    const first = await ask(alex, mine.id, id(kim), theirs.id);
+    expect(first.from).toBe(id(alex));
+    expect(await status(ask(alex, mine.id, id(kim)))).toBe(400);
+    expect(await notices(kim, "swap")).toHaveLength(1);
+    expect(await status(answer(alex, first.id, true))).toBe(403);
+    await answer(kim, first.id, false);
+    expect(await owner(mine.id)).toBe(id(alex));
+    expect(await status(answer(kim, first.id, true))).toBe(404);
+
+    const other = await ask(alex, mine.id, id(robin));
+    expect(await status(kim.collection("chore_swaps").getOne(other.id))).toBe(
+      404,
+    );
+    const second = await ask(alex, mine.id, id(kim), theirs.id);
+    await answer(kim, second.id, true);
+    expect(await owner(mine.id)).toBe(id(kim));
+    expect(await owner(theirs.id)).toBe(id(alex));
+    expect(await notices(alex, "swap")).toHaveLength(2);
+    // The request to Robin is pointless now
+    expect(await robin.collection("chore_swaps").getFullList()).toHaveLength(0);
+
+    // Taking a duty from somebody needs no consent, but they get to know
+    await alex.collection("chore_runs").update(mine.id, { assignee: id(alex) });
+    expect(await owner(mine.id)).toBe(id(alex));
+    expect((await notices(kim, "swap")).at(-1)!.title).toBe(
+      "Alex übernimmt deinen Putzdienst",
+    );
+  });
+
+  it("does not ask people who are away", async () => {
+    const mine = (await duties()).find((r) => r.assignee === id(alex))!;
+    const away = await kim
+      .collection("absences")
+      .create({ user: id(kim), from: week, until: addDays(week, 6) });
+    expect(
+      await status(
+        alex
+          .collection("chore_swaps")
+          .create({ run: mine.id, to: id(kim), back: "" }),
+      ),
+    ).toBe(400);
+    await kim.collection("absences").delete(away.id);
   });
 });
 
@@ -1373,5 +1474,40 @@ describe("server log", () => {
   it("contains no script errors", async () => {
     const errors = await scriptErrors(admin, 8);
     expect(errors).toEqual([]);
+  });
+});
+
+describe("candidates", () => {
+  it("counts the votes by the same rule and lets people change their mind", async () => {
+    const candidate = await alex.collection("candidates").create({
+      name: "Toni",
+      day: addDays(today, 1),
+      status: "accepted",
+    });
+    expect(candidate).toMatchObject({ status: "open", created_by: id(alex) });
+    expect(await notices(kim, "candidate")).toHaveLength(1);
+    const vote = (pb: PocketBase, user: string, yes: boolean) =>
+      pb
+        .collection("candidate_votes")
+        .create({ candidate: candidate.id, user, yes });
+    const state = async () =>
+      (await alex.collection("candidates").getOne(candidate.id)).status;
+    expect(await status(vote(kim, id(alex), true))).toBe(400);
+    await vote(alex, id(alex), true);
+    expect(await state()).toBe("open");
+    const mine = await vote(kim, id(kim), true);
+    expect(await state()).toBe("accepted");
+    await kim.collection("candidate_votes").update(mine.id, { yes: false });
+    expect(await state()).toBe("open");
+    expect(
+      await status(
+        alex.collection("candidate_votes").update(mine.id, { yes: true }),
+      ),
+    ).toBe(404);
+    await cron("erinnerungen");
+    expect((await notices(alex, "event_soon")).map((n) => n.title)).toContain(
+      "Morgen: Besichtigung mit Toni",
+    );
+    await kim.collection("candidates").delete(candidate.id);
   });
 });

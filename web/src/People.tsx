@@ -3,6 +3,7 @@ import { addDays, localToday } from "../../shared/dates";
 import { Cards } from "./Cards";
 import { type Absence, pb, type User } from "./api";
 import { Moves } from "./Moves";
+import { Admins } from "./Admins";
 import { SAVED } from "./Toast";
 import { Avatar, Card, shortDay } from "./ui";
 import { PasswordHelp } from "./Passwords";
@@ -168,6 +169,7 @@ export function People({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
         </form>
       </Card>
       <Moves wg={wg} run={run} />
+      <Admins wg={wg} me={me} run={run} />
     </Cards>
   );
 }

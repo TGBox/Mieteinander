@@ -351,6 +351,23 @@ describe("statistics", () => {
 });
 
 describe("votes", () => {
+  it("can need two thirds or everyone instead", () => {
+    const people = ["a", "b", "c", "d"];
+    const yes = (...ids: string[]) => ids.map((user) => ({ user, yes: true }));
+    const no = [{ user: "d", yes: false }];
+    const result = (rule: string, votes: { user: string; yes: boolean }[]) =>
+      outcome(people, votes, rule);
+    expect(result("two_thirds", yes("a", "b"))).toBe("open");
+    expect(result("two_thirds", yes("a", "b", "c"))).toBe("accepted");
+    expect(result("two_thirds", no)).toBe("open");
+    expect(result("two_thirds", [...no, { user: "c", yes: false }])).toBe(
+      "declined",
+    );
+    expect(result("all", yes("a", "b", "c"))).toBe("open");
+    expect(result("all", yes(...people))).toBe("accepted");
+    expect(result("all", no)).toBe("declined");
+  });
+
   const vote = (user: string, yes: boolean) => ({ user, yes });
   it("needs more than half of the people present", () => {
     const four = ["a", "b", "c", "d"];
@@ -361,6 +378,7 @@ describe("votes", () => {
     expect(outcome(four, [vote("b", false), vote("c", false)])).toBe(
       "declined",
     );
+    expect(outcome([], [])).toBe("open");
     expect(outcome(["a"], [vote("a", true), vote("b", false)])).toBe(
       "declined",
     );

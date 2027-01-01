@@ -11,6 +11,7 @@ import {
   StepSettings,
   stepsOf,
 } from "./Steps";
+import { DutyRow, SwapRequests } from "./Swaps";
 import { TaskRow } from "./TaskRow";
 import { SAVED } from "./Toast";
 import { Card, Check, fullDay, shortDay, weekRange } from "./ui";
@@ -122,6 +123,7 @@ export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
     .filter((r) => r.week === week)
     .sort((a, b) => order.indexOf(a.chore) - order.indexOf(b.chore));
   const weeks = wg.runs.map((r) => r.week).sort();
+  const nameOf = (id: string) => wg.users.find((u) => u.id === id)?.name;
   const titleOf = (id: string) =>
     wg.chores.find((c) => c.id === id)?.title ?? "Raum";
   const free = wg.users.filter(
@@ -155,6 +157,7 @@ export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
 
   return (
     <Cards>
+      <SwapRequests wg={wg} me={me} run={run} />
       <Card title="Putzrad">
         <div className="week">
           <button
@@ -184,7 +187,7 @@ export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
       <Card title="Putzplan der Woche">
         {runs.map((r) => (
           <Fragment key={r.id}>
-            <div className="row">
+            <DutyRow duty={r} wg={wg} me={me} run={run}>
               <Check
                 done={r.done}
                 label={`${titleOf(r.chore)} geputzt`}
@@ -194,33 +197,13 @@ export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
               />
               <div className="grow">
                 <b className={r.done ? "struck" : ""}>{titleOf(r.chore)}</b>
-                {r.done && (
-                  <small>
-                    Geputzt von{" "}
-                    {wg.users.find((u) => u.id === r.done_by)?.name ??
-                      "Unbekannt"}
-                  </small>
-                )}
+                <small>
+                  {r.done
+                    ? `Geputzt von ${nameOf(r.done_by) ?? "Unbekannt"}`
+                    : (nameOf(r.assignee) ?? "Niemand eingeteilt")}
+                </small>
               </div>
-              <select
-                aria-label={`Wer übernimmt ${titleOf(r.chore)}?`}
-                value={r.assignee}
-                disabled={r.done}
-                onChange={(e) => {
-                  const assignee = e.target.value;
-                  void run(() =>
-                    pb.collection("chore_runs").update(r.id, { assignee }),
-                  );
-                }}
-              >
-                {r.assignee === "" && <option value="">Niemand</option>}
-                {wg.users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            </DutyRow>
             {week === current && <DueRoutines chore={r.chore} wg={wg} />}
             {stepsOf(wg, r.chore).length > 0 && (
               <details className="after" open={r.assignee === me.id && !r.done}>
@@ -235,7 +218,8 @@ export function Plan({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           </Fragment>
         ))}
         <p className="muted">
-          Ihr wollt tauschen? Wähle einfach eine andere Person aus.
+          Deinen Putzdienst kannst du abgeben oder tauschen. Er wechselt erst,
+          wenn die andere Person zusagt.
         </p>
       </Card>
       <StepSettings wg={wg} run={run} />

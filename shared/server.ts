@@ -21,5 +21,5 @@ export { homeOf, placesQuery, streetsQuery, toPlaces } from "./places";
 export { buildPlan, isAvailable } from "./planner";
 export { dueReminders } from "./reminders";
 export { toStop } from "./transit";
-export { outcome } from "./votes";
+export { majorityOf, outcome } from "./votes";
 export { toForecast } from "./weather";
