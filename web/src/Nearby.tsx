@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type Place, PLACE_KINDS, type PlaceKind } from "../../shared/places";
+import { Cards } from "./Cards";
 import { feedOf } from "./api";
 import { type Field, RecordCard } from "./forms";
 import { Phone } from "./Phone";
@@ -105,9 +106,11 @@ function Surroundings({ wg }: { wg: Wg }) {
       {found.length === 0 && (
         <p className="muted">Hier ist in der Karte nichts eingetragen.</p>
       )}
-      {found.slice(0, all ? undefined : SHORT_COUNT).map((p) => (
-        <PlaceRow key={p.id} place={p} />
-      ))}
+      <div className="entries">
+        {found.slice(0, all ? undefined : SHORT_COUNT).map((p) => (
+          <PlaceRow key={p.id} place={p} />
+        ))}
+      </div>
       {!all && found.length > SHORT_COUNT && (
         <button className="secondary" onClick={() => setAll(true)}>
           Alle {found.length} anzeigen
@@ -132,7 +135,7 @@ function Surroundings({ wg }: { wg: Wg }) {
 
 export function Nearby({ wg, run }: { wg: Wg; run: Run }) {
   return (
-    <div className="cards">
+    <Cards>
       <Surroundings wg={wg} />
       <RecordCard
         title="Unsere Favoriten"
@@ -159,6 +162,6 @@ export function Nearby({ wg, run }: { wg: Wg; run: Run }) {
           </div>
         )}
       />
-    </div>
+    </Cards>
   );
 }

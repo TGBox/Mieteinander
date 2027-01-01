@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { linesOf } from "../../shared/lists";
+import { Cards } from "./Cards";
 import { Hint, type User } from "./api";
 import { type Field, RecordForm } from "./forms";
 import { updateHome } from "./Household";
@@ -45,7 +46,7 @@ export function Rules({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
     />
   );
   return (
-    <div className="cards">
+    <Cards>
       <MyHints wg={wg} run={run} />
       <Card title="Unsere Regeln" wide>
         {rules.length === 0 && (
@@ -93,6 +94,6 @@ export function Rules({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
         </p>
       </Card>
       <SendHint wg={wg} me={me} />
-    </div>
+    </Cards>
   );
 }

@@ -9,6 +9,7 @@ import {
   pb,
   type User,
 } from "./api";
+import { Cards } from "./Cards";
 import { type Field, RecordForm } from "./forms";
 import { PhotoList } from "./Photos";
 import {
@@ -623,7 +624,7 @@ export function Gatherings({
     .filter((g) => isPast(g))
     .sort((a, b) => b.day.localeCompare(a.day));
   return (
-    <div className="cards">
+    <Cards>
       <Card title="Neu planen">
         {adding ? (
           <RecordForm
@@ -701,6 +702,6 @@ export function Gatherings({
           ))}
         </Card>
       )}
-    </div>
+    </Cards>
   );
 }

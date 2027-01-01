@@ -10,6 +10,7 @@ import {
   type Purchase,
   type User,
 } from "./api";
+import { Cards } from "./Cards";
 import { type Field, RecordCard, RecordForm } from "./forms";
 import { PhotoList } from "./Photos";
 import { Receipt } from "./Receipt";
@@ -476,7 +477,7 @@ export function Money({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   ];
 
   return (
-    <div className="cards">
+    <Cards>
       <Card title="Einkaufsvorschläge">
         {proposals.length === 0 && (
           <p className="muted">
@@ -574,15 +575,17 @@ export function Money({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
         {purchases.length === 0 && (
           <p className="muted">Noch keine Käufe eingetragen.</p>
         )}
-        {(showAll ? purchases : purchases.slice(0, 10)).map((p) => (
-          <PurchaseRow key={p.id} purchase={p} wg={wg} me={me} run={run} />
-        ))}
+        <div className="entries">
+          {(showAll ? purchases : purchases.slice(0, 10)).map((p) => (
+            <PurchaseRow key={p.id} purchase={p} wg={wg} me={me} run={run} />
+          ))}
+        </div>
         {purchases.length > 10 && !showAll && (
           <button className="link" onClick={() => setShowAll(true)}>
             Ältere Käufe anzeigen
           </button>
         )}
       </Card>
-    </div>
+    </Cards>
   );
 }

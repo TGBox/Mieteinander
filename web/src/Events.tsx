@@ -5,6 +5,7 @@ import {
   EVENT_KINDS,
   type EventKind,
 } from "../../shared/events";
+import { Cards } from "./Cards";
 import { feedOf, pb } from "./api";
 import { type Field, RecordForm } from "./forms";
 import { Card, longDay, when } from "./ui";
@@ -192,16 +193,18 @@ function City({ wg, run }: { wg: Wg; run: Run }) {
       {feed && shown.length === 0 && (
         <p className="muted">In den nächsten Tagen ist hier nichts gemeldet.</p>
       )}
-      {days.map((day) => (
-        <section className="person" key={day}>
-          <h3>{day === today ? "Heute" : longDay(day)}</h3>
-          {shown
-            .filter((e) => e.day === day)
-            .map((e) => (
-              <CityRow key={e.id} event={e} wg={wg} run={run} />
-            ))}
-        </section>
-      ))}
+      <div className="entries">
+        {days.map((day) => (
+          <section className="person" key={day}>
+            <h3>{day === today ? "Heute" : longDay(day)}</h3>
+            {shown
+              .filter((e) => e.day === day)
+              .map((e) => (
+                <CityRow key={e.id} event={e} wg={wg} run={run} />
+              ))}
+          </section>
+        ))}
+      </div>
       <p className="muted">
         Die Stadt meldet immer etwa zehn Tage im Voraus.{" "}
         {feed && `Stand ${when(feed.fetched)}. `}Was später kommt, steht im{" "}
@@ -220,9 +223,9 @@ function City({ wg, run }: { wg: Wg; run: Run }) {
 
 export function Events({ wg, run }: { wg: Wg; run: Run }) {
   return (
-    <div className="cards">
+    <Cards>
       <OwnParties wg={wg} run={run} />
       <City wg={wg} run={run} />
-    </div>
+    </Cards>
   );
 }

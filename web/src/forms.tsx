@@ -303,7 +303,7 @@ export function RecordForm({
     if (!keep) form.reset();
   }
   return (
-    <form className={className} onSubmit={save}>
+    <form className={`fields ${className}`} onSubmit={save}>
       {fields.map((field) => (
         <Input key={field.name} field={field} initial={initial} users={users} />
       ))}
@@ -371,35 +371,40 @@ export function RecordCard<T extends RecordModel>({
   return (
     <Card title={title}>
       {rows.length === 0 && <p className="muted">{empty}</p>}
-      {rows.map((row) =>
-        editing === row.id ? (
-          <div key={row.id}>
-            <RecordForm
-              fields={editFields?.(row) ?? fields}
-              initial={row}
-              users={users}
-              onSave={save(row.id)}
-              onCancel={close}
-            />
-            <DeleteButton
-              what={nameOf(row)}
-              onDelete={() =>
-                run(() => pb.collection(collection).delete(row.id))
-              }
-            />
-          </div>
-        ) : (
-          <div className="row" key={row.id}>
-            {render(row)}
-            <button
-              className="link"
-              aria-label={`${nameOf(row)} ändern`}
-              onClick={() => setEditing(row.id)}
-            >
-              Ändern
-            </button>
-          </div>
-        ),
+      {rows.length > 0 && (
+        <div className="entries">
+          {" "}
+          {rows.map((row) =>
+            editing === row.id ? (
+              <div key={row.id}>
+                <RecordForm
+                  fields={editFields?.(row) ?? fields}
+                  initial={row}
+                  users={users}
+                  onSave={save(row.id)}
+                  onCancel={close}
+                />
+                <DeleteButton
+                  what={nameOf(row)}
+                  onDelete={() =>
+                    run(() => pb.collection(collection).delete(row.id))
+                  }
+                />
+              </div>
+            ) : (
+              <div className="row" key={row.id}>
+                {render(row)}
+                <button
+                  className="link"
+                  aria-label={`${nameOf(row)} ändern`}
+                  onClick={() => setEditing(row.id)}
+                >
+                  Ändern
+                </button>
+              </div>
+            ),
+          )}
+        </div>
       )}
       {children}
       {editing === "new" ? (

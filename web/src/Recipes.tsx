@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { addDays, localToday } from "../../shared/dates";
 import { linesOf } from "../../shared/lists";
+import { Cards } from "./Cards";
 import { type Dish, pb, type User } from "./api";
 import { type Field, RecordCard, RecordForm } from "./forms";
 import { INGREDIENTS, MEAL } from "./Meals";
@@ -36,7 +37,7 @@ export function Recipes({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   ];
   const nameOf = (id: string) => wg.users.find((u) => u.id === id)?.name;
   return (
-    <div className="cards">
+    <Cards>
       {planned && (
         <Card title={`${planned.title} einplanen`} wide>
           <RecordForm
@@ -165,6 +166,6 @@ export function Recipes({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
           </label>
         )}
       </RecordCard>
-    </div>
+    </Cards>
   );
 }

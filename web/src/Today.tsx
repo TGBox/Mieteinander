@@ -1,5 +1,6 @@
 import { localToday, mondayOf } from "../../shared/dates";
 import { Fragment, type ReactNode } from "react";
+import { Cards } from "./Cards";
 import { NextBuses } from "./Bus";
 import { Pins } from "./Board";
 import { pb, type User } from "./api";
@@ -117,14 +118,14 @@ export function Today({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
 
   return (
     <>
-      <div className="cards">
+      <Cards>
         {chosen.map((id) => (
           <Fragment key={id}>{blocks[id]}</Fragment>
         ))}
         {chosen.length === 0 && (
           <p className="muted">Hier ist gerade alles ausgeblendet.</p>
         )}
-      </div>
+      </Cards>
       <StartOptions me={me} run={run} />
     </>
   );

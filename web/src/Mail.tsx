@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { localToday } from "../../shared/dates";
+import { Cards } from "./Cards";
 import { type MailItem, pb, type User } from "./api";
 import { type Field, RecordForm } from "./forms";
 import { AddPhotos, PhotoList } from "./Photos";
@@ -294,7 +295,7 @@ export function Mail({ wg, me, run }: Props) {
     return saved;
   };
   return (
-    <div className="cards">
+    <Cards>
       <Card title="Heute">
         <Letterbox wg={wg} me={me} run={run} />
       </Card>
@@ -352,6 +353,6 @@ export function Mail({ wg, me, run }: Props) {
           ))}
         </Card>
       )}
-    </div>
+    </Cards>
   );
 }

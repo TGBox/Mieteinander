@@ -1,4 +1,5 @@
 import { type Damage, pb } from "./api";
+import { Cards } from "./Cards";
 import { type Field, RecordCard } from "./forms";
 import { Landlords } from "./Landlords";
 import { AddPhotos, PhotoList } from "./Photos";
@@ -96,7 +97,7 @@ export function Flat({ wg, run }: { wg: Wg; run: Run }) {
     ...wg.damages.filter((d) => d.status === "done"),
   ];
   return (
-    <div className="cards">
+    <Cards>
       <Landlords wg={wg} run={run} />
       <RecordCard
         title="Schäden"
@@ -142,6 +143,6 @@ export function Flat({ wg, run }: { wg: Wg; run: Run }) {
           </div>
         )}
       />
-    </div>
+    </Cards>
   );
 }

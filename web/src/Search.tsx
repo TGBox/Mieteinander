@@ -247,15 +247,17 @@ export function Search({ wg, pages }: { wg: Wg; pages: Page[] }) {
               ? "1 Treffer"
               : `${hits.length} Treffer`}
       </p>
-      {hits.slice(0, MAX_HITS).map((h) => (
-        <a className="notice" key={h.key} href={`#${h.tab}`}>
-          <span className="grow">
-            <b>{h.title}</b>
-            {h.text && <small className="lines">{h.text}</small>}
-          </span>
-          <small>{pages.find((p) => p.id === h.tab)?.label}</small>
-        </a>
-      ))}
+      <div className="entries">
+        {hits.slice(0, MAX_HITS).map((h) => (
+          <a className="notice" key={h.key} href={`#${h.tab}`}>
+            <span className="grow">
+              <b>{h.title}</b>
+              {h.text && <small className="lines">{h.text}</small>}
+            </span>
+            <small>{pages.find((p) => p.id === h.tab)?.label}</small>
+          </a>
+        ))}
+      </div>
     </Card>
   );
 }

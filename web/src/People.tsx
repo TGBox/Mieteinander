@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { addDays, localToday } from "../../shared/dates";
+import { Cards } from "./Cards";
 import { type Absence, pb, type User } from "./api";
 import { Moves } from "./Moves";
 import { SAVED } from "./Toast";
@@ -86,7 +87,7 @@ export function People({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
   }
 
   return (
-    <div className="cards">
+    <Cards>
       <PasswordHelp wg={wg} me={me} run={run} />
       <Card title="Mitbewohner">
         {wg.users.map((u) => {
@@ -167,6 +168,6 @@ export function People({ wg, me, run }: { wg: Wg; me: User; run: Run }) {
         </form>
       </Card>
       <Moves wg={wg} run={run} />
-    </div>
+    </Cards>
   );
 }

@@ -9,6 +9,7 @@ import {
   nextDue,
   withRent,
 } from "../../shared/payments";
+import { Cards } from "./Cards";
 import { type PaymentRecord, pb, type User } from "./api";
 import { type Field, RecordCard, RecordForm } from "./forms";
 import { Account } from "./Money";
@@ -420,11 +421,11 @@ function RentItems({ wg, run }: { wg: Wg; run: Run }) {
 
 export function Rent({ wg, me, run }: Props) {
   return (
-    <div className="cards">
+    <Cards>
       <RentMonth wg={wg} me={me} run={run} />
       <Account wg={wg} me={me} run={run} />
       <RentItems wg={wg} run={run} />
       <Payments wg={wg} me={me} run={run} />
-    </div>
+    </Cards>
   );
 }

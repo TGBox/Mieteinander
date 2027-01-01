@@ -1,4 +1,5 @@
 import { localToday } from "../../shared/dates";
+import { Cards } from "./Cards";
 import { type Loan, pb } from "./api";
 import { type Field, RecordCard } from "./forms";
 import { shortDay } from "./ui";
@@ -27,7 +28,7 @@ export function Loans({ wg, run }: { wg: Wg; run: Run }) {
   const name = (id: string, loan: Loan) =>
     wg.users.find((u) => u.id === id)?.name ?? (loan.outside || "Jemand");
   return (
-    <div className="cards">
+    <Cards>
       <RecordCard
         title="Verliehen"
         collection="loans"
@@ -68,6 +69,6 @@ export function Loans({ wg, run }: { wg: Wg; run: Run }) {
           </div>
         )}
       />
-    </div>
+    </Cards>
   );
 }

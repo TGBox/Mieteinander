@@ -1,5 +1,6 @@
 import { localToday } from "../../shared/dates";
 import { formatEuro } from "../../shared/money";
+import { Cards } from "./Cards";
 import { type Contract, pb } from "./api";
 import { type Field, RecordCard } from "./forms";
 import { Avatar, Card, fullDay } from "./ui";
@@ -178,7 +179,7 @@ function Holders({ wg }: { wg: Wg }) {
 
 export function Contracts({ wg, run }: { wg: Wg; run: Run }) {
   return (
-    <div className="cards">
+    <Cards>
       <RecordCard
         title="Verträge der WG"
         collection="contracts"
@@ -193,6 +194,6 @@ export function Contracts({ wg, run }: { wg: Wg; run: Run }) {
         render={(c) => <ContractRow contract={c} wg={wg} run={run} />}
       />
       {wg.contracts.length > 0 && <Holders wg={wg} />}
-    </div>
+    </Cards>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Departure, Stop } from "../../shared/transit";
+import { Cards } from "./Cards";
 import { HOUSEHOLD, messageOf, pb } from "./api";
 import { Card } from "./ui";
 import type { Run, Wg } from "./useWg";
@@ -190,7 +191,7 @@ export function Bus({ wg, run }: { wg: Wg; run: Run }) {
         </p>
       )}
       {board?.stops.length === 0 && <p>Wählt unten eure Haltestellen aus.</p>}
-      <div className="cards">
+      <Cards>
         {board?.stops.map((stop) => (
           <Card key={stop.number} title={stop.name}>
             {upcoming(stop).length === 0 && (
@@ -221,7 +222,7 @@ export function Bus({ wg, run }: { wg: Wg; run: Run }) {
             </a>
           </p>
         </Card>
-      </div>
+      </Cards>
     </>
   );
 }
