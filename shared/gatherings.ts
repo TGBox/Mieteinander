@@ -15,9 +15,9 @@ export const ANNOUNCE_DAYS = 21;
 export const sayTime = (time: string): string =>
   /^\d{1,2}:\d{2}$/.test(time) ? `um ${time} Uhr` : time;
 
-/** Exact enough for a calendar */
-export const isClock = (time: string): boolean =>
-  /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+/** "9:00" becomes "09:00". Empty if it is not exact enough for a calendar. */
+export const clockOf = (time: string): string =>
+  /^([01]?\d|2[0-3]):[0-5]\d$/.test(time) ? time.padStart(5, "0") : "";
 
 const weekdayOf = (day: Day) => new Date(`${day}T00:00:00Z`).getUTCDay();
 

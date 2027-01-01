@@ -59,7 +59,7 @@ function calendar(app, token) {
       })),
       ...from("gatherings", "day >= {:since}").map((r) => ({
         ...on(r, "day", r.get("title")),
-        time: shared.isClock(r.get("time")) ? r.get("time") : "",
+        time: shared.clockOf(r.get("time")),
         note: [r.get("time"), r.get("note")].filter(Boolean).join("\n"),
       })),
       ...from("chore_runs", "assignee = {:me} && week >= {:since}").map(

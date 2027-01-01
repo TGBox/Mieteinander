@@ -13,7 +13,7 @@ import {
   type Payment,
   withRent,
 } from "./payments";
-import { nextInSeries, sayTime } from "./gatherings";
+import { clockOf, nextInSeries, sayTime } from "./gatherings";
 import { dueReminders, type ReminderInput } from "./reminders";
 import { toStop } from "./transit";
 import { outcome } from "./votes";
@@ -274,6 +274,13 @@ describe("calendar feed", () => {
     expect(lines({ time: "19:30" })).toContain("DTSTART:20261231T193000");
     expect(lines({})).toContain("DTSTAMP:20261226T200000Z");
   });
+  it("keeps a birthday on 29 February in every year", () => {
+    const yearly = (from: string) => lines({ from, until: from, yearly: true });
+    expect(yearly("2000-02-29")).toContain(
+      "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1",
+    );
+    expect(yearly("2000-02-28")).toContain("RRULE:FREQ=YEARLY");
+  });
   it("escapes text and folds long lines without losing characters", () => {
     expect(lines({ title: "A, B; C\nD" })).toContain("SUMMARY:A\\, B\\; C\\nD");
     const title = "Müllabfuhr 🚛 ".repeat(12).trim();
@@ -461,5 +468,11 @@ describe("series of big cleanings", () => {
   it("says exact and rough times", () => {
     expect(sayTime("19:00")).toBe("um 19:00 Uhr");
     expect(sayTime("abends")).toBe("abends");
+    expect(["19:00", "9:00", "abends", "25:00"].map(clockOf)).toEqual([
+      "19:00",
+      "09:00",
+      "",
+      "",
+    ]);
   });
 });

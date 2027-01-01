@@ -8,8 +8,8 @@ export { toCalendar } from "./feed";
 export { contradicts, foodLabel, foodWarning, shownLabels } from "./food";
 export {
   ANNOUNCE_DAYS,
+  clockOf,
   GATHERINGS,
-  isClock,
   nextInSeries,
   sayTime,
 } from "./gatherings";

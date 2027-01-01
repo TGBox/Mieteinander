@@ -110,7 +110,12 @@ export function Upcoming({ wg, me }: { wg: Wg; me: User }) {
         key: m.id,
         tab: "kochen",
         title: `Heute gibt es ${m.title}`,
-        info: m.eaters.includes(me.id) ? "Du isst mit" : "Isst du mit?",
+        info:
+          m.cook === me.id
+            ? "Du kochst"
+            : m.eaters.includes(me.id)
+              ? "Du isst mit"
+              : "Isst du mit?",
       });
   for (const p of paymentsOf(wg)) {
     const due = concerns(p, me.id) && nextDue(p, me.id, wg.marks, today);
