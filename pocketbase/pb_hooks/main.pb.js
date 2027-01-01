@@ -1,6 +1,14 @@
 /// <reference path="../pb_data/types.d.ts" />
 // PocketBase runs every handler in isolation, hence the require() in each of them.
 
+// The limit for new accounts does not count inside a batch, so strangers could guess
+// the invite code there as often as they like.
+routerUse((e) => {
+  if (e.request.url.path === "/api/batch" && !e.auth)
+    throw new UnauthorizedError("Bitte melde dich an.");
+  return e.next();
+});
+
 // Accounts require the invite code
 onRecordCreateRequest((e) => {
   const expected = $os.getenv("WG_INVITE_CODE");
